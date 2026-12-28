@@ -20,3 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Project governance files: README, AGENTS.md, PROJECT_SPEC.md,
   CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, MIT LICENSE.
 - CI: unit tests and ruff lint via GitHub Actions.
+
+### Changed (2026-12-28 model upgrade)
+
+- Batch model now tracks dispatched vs accepted weight (acceptance rate,
+  rejected kg), kernel-to-copra yield, moisture-normalised weight, and cash
+  collection days, with validation for each.
+- Added sensitivity analysis covering the documented cases (raw material,
+  copra price, saleable yield, drying cost, quality penalty, payment delay,
+  by-product zero).
+- Added multi-batch monthly aggregation with weighted KPIs and an `as_of`
+  cash/receivables split; CLI accepts a list of batches.
+- Added `examples/sample_monthly_batches.json` (simulation).
+- Test suite expanded from 5 to 21 tests.

@@ -1,0 +1,77 @@
+[
+  {
+    "batch_id": "SIM-M01",
+    "status": "SIMULATION — replace with actual batch data before use",
+    "saleable_copra_kg": 1000,
+    "dispatched_copra_kg": 1080,
+    "kernel_input_kg": 4200,
+    "moisture_pct": 18,
+    "target_moisture_pct": 12,
+    "copra_price_idr_per_kg": 12000,
+    "byproduct_revenue_idr": 250000,
+    "sale_date": "2026-12-03",
+    "payment_date": "2027-01-02",
+    "costs_idr": {
+      "raw_material": 6500000,
+      "labour": 1200000,
+      "drying_energy": 850000,
+      "handling": 200000,
+      "packaging": 150000,
+      "transport": 500000,
+      "quality": 50000,
+      "other_variable": 100000,
+      "overhead_allocation": 300000,
+      "finance": 100000
+    }
+  },
+  {
+    "batch_id": "SIM-M02",
+    "status": "SIMULATION — replace with actual batch data before use",
+    "saleable_copra_kg": 950,
+    "dispatched_copra_kg": 1080,
+    "kernel_input_kg": 4100,
+    "moisture_pct": 21,
+    "target_moisture_pct": 12,
+    "copra_price_idr_per_kg": 11400,
+    "byproduct_revenue_idr": 180000,
+    "sale_date": "2026-12-10",
+    "payment_date": "2027-01-24",
+    "costs_idr": {
+      "raw_material": 6400000,
+      "labour": 1150000,
+      "drying_energy": 950000,
+      "handling": 180000,
+      "packaging": 140000,
+      "transport": 520000,
+      "quality": 120000,
+      "other_variable": 90000,
+      "overhead_allocation": 300000,
+      "finance": 110000
+    }
+  },
+  {
+    "batch_id": "SIM-M03",
+    "status": "SIMULATION — replace with actual batch data before use",
+    "saleable_copra_kg": 1020,
+    "dispatched_copra_kg": 1050,
+    "kernel_input_kg": 4300,
+    "moisture_pct": 15,
+    "target_moisture_pct": 12,
+    "copra_price_idr_per_kg": 12600,
+    "byproduct_revenue_idr": 300000,
+    "sale_date": "2026-12-18",
+    "payment_date": "2026-12-28",
+    "costs_idr": {
+      "raw_material": 6600000,
+      "labour": 1250000,
+      "drying_energy": 780000,
+      "handling": 210000,
+      "packaging": 160000,
+      "transport": 480000,
+      "quality": 40000,
+      "other_variable": 100000,
+      "overhead_allocation": 300000,
+      "finance": 95000
+    }
+  }
+]

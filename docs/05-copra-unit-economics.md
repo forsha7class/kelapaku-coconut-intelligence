@@ -20,7 +20,31 @@ Break-even copra price/kg  = (fully loaded cost − other product revenue) / sal
 Operating margin           = operating result / total revenue
 ```
 
-The model in `models/copra_unit_economics.py` applies these calculations to a single batch. It does not forecast market prices or infer yields from national production statistics.
+The model in `models/copra_unit_economics.py` applies these calculations to a single batch or aggregates several batches into a monthly view. It does not forecast market prices or infer yields from national production statistics.
+
+Implemented features:
+
+- acceptance rate (accepted vs dispatched weight) and rejected kg;
+- copra yield from kernel input;
+- moisture-normalised weight at a target moisture;
+- cash collection days (sale date to payment date);
+- sensitivity analysis for the cases listed below;
+- monthly aggregation with weighted margin, price, cost/kg, break-even, average collection days, and an `as_of` cash/receivables split.
+
+## CLI
+
+```bash
+# single batch
+python models/copra_unit_economics.py --input examples/sample_batch.json
+
+# single batch with the documented sensitivity scenarios
+python models/copra_unit_economics.py --input examples/sample_batch.json --sensitivity
+
+# monthly aggregation of several batches, with cash split at a date
+python models/copra_unit_economics.py --input examples/sample_monthly_batches.json --as-of 2026-12-31
+```
+
+Input is a batch JSON object or a non-empty list of them (see `examples/`). Optional fields: `dispatched_copra_kg`, `kernel_input_kg`, `moisture_pct` + `target_moisture_pct`, `sale_date` + `payment_date` (ISO `YYYY-MM-DD`).
 
 ## Minimum operating dashboard
 

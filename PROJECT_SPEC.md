@@ -33,8 +33,9 @@ A lightweight, evidence-led GitHub repository that helps understand the Indonesi
 - [x] Direct cost, fully loaded cost, contribution, operating result, cost/kg, and break-even price.
 - [x] Moisture mass-balance utility.
 - [x] Unit tests.
-- [ ] Add multi-batch monthly aggregation after enough actual data exists.
-- [ ] Add sensitivity scenarios after local prices and yields are validated.
+- [x] Acceptance rate, yield ratio, moisture-normalised weight, and cash collection days.
+- [x] Sensitivity scenarios for input price, copra price, yield, energy, quality, payment delay, and by-product income.
+- [x] Multi-batch monthly aggregation with weighted KPIs and an `as_of` cash/receivables split.
 
 ### Downstream layer
 - [x] Direct copra pathway: crude oil, cake/meal, RBD oil, oleochemicals.

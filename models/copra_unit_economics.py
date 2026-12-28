@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 from dataclasses import dataclass
+from dataclasses import replace as dataclass_replace
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +36,15 @@ VARIABLE_COST_KEYS = (
 )
 
 
+def _parse_date(value: Any, field: str) -> dt.date:
+    if isinstance(value, dt.date):
+        return value
+    try:
+        return dt.date.fromisoformat(str(value))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be an ISO date (YYYY-MM-DD): {value!r}") from exc
+
+
 @dataclass(frozen=True)
 class BatchInput:
     batch_id: str
@@ -42,9 +53,15 @@ class BatchInput:
     byproduct_revenue_idr: float
     costs_idr: dict[str, float]
     status: str = "UNSPECIFIED"
+    dispatched_copra_kg: float | None = None
+    kernel_input_kg: float | None = None
+    moisture_pct: float | None = None
+    target_moisture_pct: float | None = None
+    sale_date: dt.date | None = None
+    payment_date: dt.date | None = None
 
     @classmethod
-    def from_dict(cls, payload: dict[str, Any]) -> "BatchInput":
+    def from_dict(cls, payload: dict[str, Any]) -> BatchInput:
         try:
             costs = payload.get("costs_idr", {})
             if not isinstance(costs, dict):
@@ -57,6 +74,12 @@ class BatchInput:
                 byproduct_revenue_idr=float(payload.get("byproduct_revenue_idr", 0) or 0),
                 costs_idr=normalised,
                 status=str(payload.get("status", "UNSPECIFIED")),
+                dispatched_copra_kg=_optional_float(payload, "dispatched_copra_kg"),
+                kernel_input_kg=_optional_float(payload, "kernel_input_kg"),
+                moisture_pct=_optional_float(payload, "moisture_pct"),
+                target_moisture_pct=_optional_float(payload, "target_moisture_pct"),
+                sale_date=_optional_date(payload, "sale_date"),
+                payment_date=_optional_date(payload, "payment_date"),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"Invalid batch input: {exc}") from exc
@@ -69,7 +92,26 @@ class BatchInput:
             raise ValueError("prices and revenue cannot be negative")
         if any(value < 0 for value in batch.costs_idr.values()):
             raise ValueError("cost values cannot be negative")
+        if batch.dispatched_copra_kg is not None:
+            if batch.dispatched_copra_kg <= 0:
+                raise ValueError("dispatched_copra_kg must be greater than zero")
+            if batch.saleable_copra_kg > batch.dispatched_copra_kg:
+                raise ValueError("saleable (accepted) weight cannot exceed dispatched weight")
+        if batch.kernel_input_kg is not None and batch.kernel_input_kg <= 0:
+            raise ValueError("kernel_input_kg must be greater than zero")
+        for name, value in (("moisture_pct", batch.moisture_pct), ("target_moisture_pct", batch.target_moisture_pct)):
+            if value is not None and not 0 <= value < 100:
+                raise ValueError(f"{name} must be between 0 inclusive and 100 exclusive")
+        if (batch.moisture_pct is None) != (batch.target_moisture_pct is None):
+            raise ValueError("moisture_pct and target_moisture_pct must be provided together")
+        if (batch.sale_date is None) != (batch.payment_date is None):
+            raise ValueError("sale_date and payment_date must be provided together")
+        if batch.payment_date is not None and batch.sale_date is not None and batch.payment_date < batch.sale_date:
+            raise ValueError("payment_date cannot be before sale_date")
         return batch
+
+    def replace(self, **changes: Any) -> BatchInput:
+        return dataclass_replace(self, **changes)
 
     @property
     def copra_revenue_idr(self) -> float:
@@ -100,6 +142,10 @@ class BatchInput:
         return self.fully_loaded_cost_idr / self.saleable_copra_kg
 
     @property
+    def realised_price_idr_per_kg(self) -> float:
+        return self.copra_price_idr_per_kg
+
+    @property
     def break_even_copra_price_idr_per_kg(self) -> float:
         return (self.fully_loaded_cost_idr - self.byproduct_revenue_idr) / self.saleable_copra_kg
 
@@ -108,6 +154,38 @@ class BatchInput:
         if self.total_revenue_idr == 0:
             return None
         return self.operating_result_idr / self.total_revenue_idr * 100
+
+    @property
+    def acceptance_rate_pct(self) -> float | None:
+        if self.dispatched_copra_kg is None:
+            return None
+        return self.saleable_copra_kg / self.dispatched_copra_kg * 100
+
+    @property
+    def rejected_kg(self) -> float | None:
+        if self.dispatched_copra_kg is None:
+            return None
+        return self.dispatched_copra_kg - self.saleable_copra_kg
+
+    @property
+    def copra_yield_pct(self) -> float | None:
+        if self.kernel_input_kg is None:
+            return None
+        return self.saleable_copra_kg / self.kernel_input_kg * 100
+
+    @property
+    def moisture_normalised_kg(self) -> float | None:
+        if self.moisture_pct is None or self.target_moisture_pct is None:
+            return None
+        return estimated_weight_at_target_moisture(
+            self.saleable_copra_kg, self.moisture_pct, self.target_moisture_pct
+        )
+
+    @property
+    def cash_collection_days(self) -> int | None:
+        if self.sale_date is None or self.payment_date is None:
+            return None
+        return (self.payment_date - self.sale_date).days
 
     def report(self) -> dict[str, Any]:
         return {
@@ -124,7 +202,32 @@ class BatchInput:
             "cost_per_saleable_kg_idr": round(self.cost_per_saleable_kg_idr, 2),
             "break_even_copra_price_idr_per_kg": round(self.break_even_copra_price_idr_per_kg, 2),
             "operating_margin_pct": None if self.operating_margin_pct is None else round(self.operating_margin_pct, 2),
+            "acceptance_rate_pct": _round_or_none(self.acceptance_rate_pct),
+            "rejected_kg": _round_or_none(self.rejected_kg),
+            "copra_yield_pct": _round_or_none(self.copra_yield_pct),
+            "moisture_normalised_kg": _round_or_none(self.moisture_normalised_kg),
+            "cash_collection_days": self.cash_collection_days,
+            "sale_date": None if self.sale_date is None else self.sale_date.isoformat(),
+            "payment_date": None if self.payment_date is None else self.payment_date.isoformat(),
         }
+
+
+def _optional_float(payload: dict[str, Any], key: str) -> float | None:
+    value = payload.get(key)
+    if value is None:
+        return None
+    return float(value)
+
+
+def _optional_date(payload: dict[str, Any], key: str) -> dt.date | None:
+    value = payload.get(key)
+    if value is None:
+        return None
+    return _parse_date(value, key)
+
+
+def _round_or_none(value: float | None, digits: int = 3) -> float | None:
+    return None if value is None else round(value, digits)
 
 
 def estimated_weight_at_target_moisture(
@@ -142,27 +245,205 @@ def estimated_weight_at_target_moisture(
     return dry_solids_kg / (1 - target_moisture_pct / 100)
 
 
+# --- sensitivity analysis -----------------------------------------------------------
+
+
+def _apply_scenario(batch: BatchInput, scenario: dict[str, Any]) -> BatchInput:
+    changes: dict[str, Any] = {}
+
+    def scale(value: float, pct_key: str, absolute_key: str | None = None) -> float:
+        result = value
+        if pct_key in scenario:
+            result *= 1 + float(scenario[pct_key]) / 100
+        if absolute_key and absolute_key in scenario:
+            result += float(scenario[absolute_key])
+        return result
+
+    saleable = scale(batch.saleable_copra_kg, "saleable_kg_delta_pct")
+    if saleable <= 0:
+        raise ValueError(f"scenario {scenario.get('name')!r} produces non-positive saleable weight")
+    changes["saleable_copra_kg"] = saleable
+
+    if batch.dispatched_copra_kg is not None:
+        dispatched = batch.dispatched_copra_kg
+        if "acceptance_rate_pct" in scenario:
+            dispatched = saleable / (float(scenario["acceptance_rate_pct"]) / 100)
+        changes["dispatched_copra_kg"] = dispatched
+        if saleable > dispatched:
+            raise ValueError(f"scenario {scenario.get('name')!r} produces accepted weight above dispatched")
+
+    changes["copra_price_idr_per_kg"] = scale(
+        batch.copra_price_idr_per_kg, "copra_price_delta_pct", "copra_price_delta_idr"
+    )
+    if changes["copra_price_idr_per_kg"] < 0:
+        raise ValueError(f"scenario {scenario.get('name')!r} produces a negative copra price")
+    if "byproduct_revenue_idr" in scenario:
+        changes["byproduct_revenue_idr"] = float(scenario["byproduct_revenue_idr"])
+
+    costs = dict(batch.costs_idr)
+    for key, pct_key in (
+        ("raw_material", "raw_material_delta_pct"),
+        ("drying_energy", "drying_energy_delta_pct"),
+        ("labour", "labour_delta_pct"),
+        ("transport", "transport_delta_pct"),
+    ):
+        if pct_key in scenario:
+            costs[key] = costs[key] * (1 + float(scenario[pct_key]) / 100)
+    if "quality_cost_delta_idr" in scenario:
+        costs["quality"] = costs["quality"] + float(scenario["quality_cost_delta_idr"])
+    if "overhead_delta_pct" in scenario:
+        costs["overhead_allocation"] *= 1 + float(scenario["overhead_delta_pct"]) / 100
+    if any(value < 0 for value in costs.values()):
+        raise ValueError(f"scenario {scenario.get('name')!r} produces a negative cost")
+    changes["costs_idr"] = costs
+
+    if batch.payment_date is not None and batch.sale_date is not None and "collection_days_delta" in scenario:
+        changes["payment_date"] = batch.payment_date + dt.timedelta(days=int(scenario["collection_days_delta"]))
+
+    return batch.replace(**changes)
+
+
+def run_sensitivity(batch: BatchInput, scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    base = batch.operating_result_idr
+    for scenario in scenarios:
+        if not isinstance(scenario, dict) or "name" not in scenario:
+            raise ValueError("each scenario must be an object with a 'name'")
+        changed = _apply_scenario(batch, scenario)
+        rows.append(
+            {
+                "scenario": str(scenario["name"]),
+                "operating_result_idr": round(changed.operating_result_idr, 2),
+                "delta_vs_base_idr": round(changed.operating_result_idr - base, 2),
+                "contribution_idr": round(changed.contribution_idr, 2),
+                "break_even_copra_price_idr_per_kg": round(changed.break_even_copra_price_idr_per_kg, 2),
+                "cash_collection_days": changed.cash_collection_days,
+            }
+        )
+    return rows
+
+
+def default_scenarios(batch: BatchInput) -> list[dict[str, Any]]:
+    """Scenarios from docs/05-copra-unit-economics.md 'Sensitivity cases to run'."""
+    scenarios: list[dict[str, Any]] = []
+    for pct in (5, 10, 15):
+        scenarios.append({"name": f"raw material +{pct}%", "raw_material_delta_pct": pct})
+    for pct in (5, 10, 15):
+        scenarios.append({"name": f"copra price -{pct}%", "copra_price_delta_pct": -pct})
+    for points in (2, 5, 10):
+        scenarios.append({"name": f"saleable yield -{points}pp", "saleable_kg_delta_pct": -points})
+    for pct in (10, 20):
+        scenarios.append({"name": f"drying +{pct}%", "drying_energy_delta_pct": pct})
+    scenarios.append({"name": "quality penalty IDR 500/kg", "quality_cost_delta_idr": 500 * batch.saleable_copra_kg})
+    for days in (7, 14, 30):
+        scenarios.append({"name": f"payment +{days} days", "collection_days_delta": days})
+    scenarios.append({"name": "by-product zero", "byproduct_revenue_idr": 0})
+    return scenarios
+
+
+# --- monthly aggregation ------------------------------------------------------------
+
+
+def aggregate_batches(batches: list[BatchInput], as_of: dt.date | None = None) -> dict[str, Any]:
+    if not batches:
+        raise ValueError("aggregate_batches requires at least one batch")
+
+    total_kg = sum(b.saleable_copra_kg for b in batches)
+    total_revenue = sum(b.total_revenue_idr for b in batches)
+    total_cost = sum(b.fully_loaded_cost_idr for b in batches)
+    operating = total_revenue - total_cost
+
+    dispatched = [b for b in batches if b.dispatched_copra_kg is not None]
+    with_dates = [b for b in batches if b.cash_collection_days is not None]
+    if with_dates:
+        weighted_days = sum(b.cash_collection_days * b.total_revenue_idr for b in with_dates) / sum(
+            b.total_revenue_idr for b in with_dates
+        )
+    else:
+        weighted_days = None
+
+    summary: dict[str, Any] = {
+        "batch_count": len(batches),
+        "total_saleable_kg": round(total_kg, 3),
+        "total_revenue_idr": round(total_revenue, 2),
+        "total_direct_cost_idr": round(sum(b.direct_cost_idr for b in batches), 2),
+        "total_cost_idr": round(total_cost, 2),
+        "operating_result_idr": round(operating, 2),
+        "weighted_margin_pct": round(operating / total_revenue * 100, 7) if total_revenue else None,
+        "weighted_realised_price_idr_per_kg": round(
+            sum(b.copra_revenue_idr for b in batches) / total_kg, 7
+        ),
+        "weighted_cost_per_kg_idr": round(total_cost / total_kg, 7),
+        "weighted_break_even_price_idr_per_kg": round(
+            (total_cost - sum(b.byproduct_revenue_idr for b in batches)) / total_kg, 2
+        ),
+        "weighted_avg_collection_days": None if weighted_days is None else round(weighted_days, 7),
+        "acceptance_rate_pct": (
+            None
+            if not dispatched
+            else round(sum(b.saleable_copra_kg for b in dispatched) / sum(b.dispatched_copra_kg for b in dispatched) * 100, 7)
+        ),
+    }
+
+    if as_of is not None:
+        collected = sum(
+            b.total_revenue_idr for b in batches if b.payment_date is not None and b.payment_date <= as_of
+        )
+        summary["as_of"] = as_of.isoformat()
+        summary["cash_collected_idr"] = round(collected, 2)
+        summary["receivables_idr"] = round(total_revenue - collected, 2)
+    return summary
+
+
+# --- IO -----------------------------------------------------------------------------
+
+
 def load_batch(path: Path) -> BatchInput:
+    return load_batches(path)[0]
+
+
+def load_batches(path: Path) -> list[BatchInput]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except OSError as exc:
         raise ValueError(f"Could not read input file: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"Input file is not valid JSON: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise ValueError("Input JSON root must be an object")
-    return BatchInput.from_dict(payload)
+    if isinstance(payload, dict):
+        return [BatchInput.from_dict(payload)]
+    if isinstance(payload, list) and payload and all(isinstance(item, dict) for item in payload):
+        return [BatchInput.from_dict(item) for item in payload]
+    raise ValueError("Input JSON must be a batch object or a non-empty list of batch objects")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Calculate batch-level copra unit economics")
     parser.add_argument("--input", required=True, type=Path, help="Path to a batch JSON file")
+    parser.add_argument(
+        "--sensitivity", action="store_true", help="Also run the documented sensitivity scenarios"
+    )
+    parser.add_argument(
+        "--as-of", type=dt.date.fromisoformat, default=None, help="Date for cash/receivables split (YYYY-MM-DD)"
+    )
     args = parser.parse_args()
     try:
-        batch = load_batch(args.input)
+        batches = load_batches(args.input)
     except ValueError as exc:
         parser.error(str(exc))
-    print(json.dumps(batch.report(), indent=2, ensure_ascii=False))
+
+    if len(batches) == 1:
+        output: dict[str, Any] = batches[0].report()
+        if args.sensitivity:
+            output["sensitivity"] = run_sensitivity(batches[0], default_scenarios(batches[0]))
+        print(json.dumps(output, indent=2, ensure_ascii=False))
+        return 0
+
+    summary = aggregate_batches(batches, as_of=args.as_of)
+    if args.sensitivity:
+        summary["sensitivity"] = [
+            {"batch_id": b.batch_id, "scenarios": run_sensitivity(b, default_scenarios(b))} for b in batches
+        ]
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 
 

@@ -8,6 +8,13 @@
 - [ ] What are the actual local buyer prices by quality grade and buying basis?
 - [ ] What is the actual break-even selling price per accepted kg?
 
+## Done
+
+- [x] Single-batch calculator with acceptance rate, yield, moisture normalisation, and cash collection days.
+- [x] Sensitivity analysis for the cases in `docs/05-copra-unit-economics.md`.
+- [x] Multi-batch monthly aggregation with weighted KPIs and an `as_of` cash/receivables split.
+- [x] Unit tests for every formula (21 tests).
+
 ## P1 — local supply and buyer map
 
 - [ ] Collect 3–5 local copra supplier quotes with date, grade, location, and basis.
