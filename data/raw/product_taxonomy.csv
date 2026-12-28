@@ -1,0 +1,13 @@
+product,relationship_to_copra,upstream_input,processing_route,output_or_use,priority,verification_status,notes
+Copra,core,Coconut kernel,Drying and grading,Industrial raw material,P0,CORE_FOCUS,"Primary current project scope"
+Crude coconut oil,direct derivative,Copra,Crushing or expelling,Food and industrial oil,P1,RESEARCH,"Industrial processing pathway"
+Copra cake,direct co-product,Copra,Mechanical oil extraction,Feed ingredient subject to specifications,P1,RESEARCH,"Residual oil and quality vary by extraction method"
+Copra meal,direct derivative,Copra cake,Further oil extraction and milling,Feed ingredient subject to specifications,P1,RESEARCH,"Do not conflate with copra cake"
+RBD coconut oil,downstream derivative,Crude coconut oil,Refining bleaching deodorising,Food and industrial applications,P2,RESEARCH,"Industrial scale and QA required"
+Oleochemicals,downstream derivative,Coconut oil,Fat splitting or other chemical conversion,Fatty acids fatty alcohols glycerine soap surfactants,P3,MAP_ONLY,"Industrial route; not small-business scope"
+Shell charcoal,whole-nut coproduct,Coconut shell,Carbonisation,Charcoal or briquettes,P2,SEPARATE_COPRODUCT,"Not made from copra"
+Activated carbon,whole-nut coproduct,Coconut shell charcoal,Activation and finishing,Adsorbent applications,P3,MAP_ONLY,"Requires technical specs and industrial buyer"
+Coir fibre,whole-nut coproduct,Coconut husk,Fibre extraction and cleaning,Textile horticulture and industrial uses,P3,SEPARATE_COPRODUCT,"Not made from copra"
+Cocopeat,whole-nut coproduct,Coconut husk pith,Separation washing drying buffering,Horticulture substrate,P3,SEPARATE_COPRODUCT,"Not made from copra"
+VCO,alternate fresh-kernel route,Fresh coconut kernel,Wet processing,Premium edible oil,P3,SEPARATE_ROUTE,"Not a copra derivative"
+Coconut milk or cream,alternate fresh-kernel route,Fresh coconut kernel,Grating extraction pasteurisation or other processing,Food service or packaged food,P3,SEPARATE_ROUTE,"Not a copra derivative"

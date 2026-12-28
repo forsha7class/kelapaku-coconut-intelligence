@@ -1,0 +1,4 @@
+observation_date,publication_date,country,province,product,grade,price_basis,value,currency,unit,source_name,source_url,status,notes
+2026-12-05,2026-12-28,Indonesia,,Copra,,Domestic industry use,874,USD,tonne,International Coconut Community,https://coconutcommunity.org/storage/files/document/wpu2026-12.pdf,VERIFIED_QUOTATION,"ICC weekly price bulletin; not a Bali farm-gate price"
+2026-12-12,2026-12-28,Indonesia,,Copra,,Domestic industry use,840,USD,tonne,International Coconut Community,https://coconutcommunity.org/storage/files/document/wpu2026-12.pdf,VERIFIED_QUOTATION,"ICC weekly price bulletin; not a Bali farm-gate price"
+2026-12-19,2026-12-28,Indonesia,,Copra,,Domestic industry use,829,USD,tonne,International Coconut Community,https://coconutcommunity.org/page-statistics/weekly-price-update,VERIFIED_QUOTATION,"Latest published ICC observation located for 28 Dec 2026 baseline; not a Bali farm-gate price"
