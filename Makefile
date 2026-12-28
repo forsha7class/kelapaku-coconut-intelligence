@@ -1,4 +1,4 @@
-.PHONY: help test lint format run clean
+.PHONY: help test lint format run site clean
 
 PYTHON ?= python3
 
@@ -16,6 +16,9 @@ format:  ## Format with ruff
 
 run:  ## Run the sample batch through the model
 	$(PYTHON) models/copra_unit_economics.py --input examples/sample_batch.json
+
+site:  ## Rebuild the landing page from the research data
+	$(PYTHON) scripts/build_site.py --force
 
 clean:  ## Remove Python caches
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

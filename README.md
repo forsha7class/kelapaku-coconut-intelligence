@@ -126,6 +126,26 @@ Copy `data/templates/copra_batch_log.csv` for each production or trading batch. 
 
 See [docs/03-market-intelligence.md](docs/03-market-intelligence.md), [docs/05-copra-unit-economics.md](docs/05-copra-unit-economics.md), and [docs/10-sources.md](docs/10-sources.md).
 
+## Landing page
+
+The public landing page lives in `site/` and is deployed to GitHub Pages by
+`.github/workflows/pages.yml`. It is a dashboard built from the research data:
+dated ICC price chart, 2024 export destinations, an interactive batch
+calculator that mirrors the model, the monthly aggregation, the product map,
+the research index, and the source list.
+
+- `site/template.html` holds the structure and styles with `{{TOKEN}}` slots.
+- `scripts/build_site.py` reads the CSVs and model examples, then fills the
+  tokens (`make site`, or `python scripts/build_site.py --force`).
+- The page is static HTML/CSS with a small inline script, so it works on
+  GitHub Pages without any server.
+
+**Nothing sensitive goes on the page.** It only shows what is already public in
+this repository: published statistics, documented benchmarks, simulated
+examples, and product categories. Never add real buyer or supplier contacts,
+actual batch results, private prices, or credentials to `site/` or
+`data/raw/`, because the page and the repository are both public.
+
 ## Working principle
 
 **Measure first. Protect cash. Improve yield and quality. Add downstream complexity only when a buyer and the economics are proven.**

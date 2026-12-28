@@ -33,3 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   cash/receivables split; CLI accepts a list of batches.
 - Added `examples/sample_monthly_batches.json` (simulation).
 - Test suite expanded from 5 to 21 tests.
+
+### Added (2026-12-28 landing page)
+
+- `site/` landing page and dashboard built from the research data:
+  dated ICC price chart, 2024 export destinations, interactive batch
+  calculator, monthly summary, product map, research index, and sources.
+- `scripts/build_site.py` generator (standard library only) and
+  `site/template.html`.
+- `.github/workflows/pages.yml` to test, build, and deploy to GitHub Pages.
+- `make site` target.
