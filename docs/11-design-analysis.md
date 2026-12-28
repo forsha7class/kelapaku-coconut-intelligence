@@ -8,7 +8,8 @@ page against its own stated direction.
 
 ### Colour
 - Paper `#f4f0e8`, raised surface `#fbf9f4`, second surface `#efe9dd`.
-- Ink `#1e1b16`, secondary `#5c5447`, muted `#8a8172`.
+- Ink `#1e1b16`, secondary `#5c5447`, muted `#665e51` (darkened from `#8a8172`
+  so every text pair clears 4.5:1; the lowest is 5.62:1).
 - Hairlines `#ddd3c1` (structural) and `#e8e0d1` (inside cards).
 - Accent `#3f5d43`, accent ink `#2c4530`, accent wash `#e3e9dd`.
 - Series colours for the export bars: `#a4552f`, `#b0852e`, `#5f7d4e`, `#8d6a52`, `#b9ab90`.
@@ -74,11 +75,26 @@ page against its own stated direction.
   misinformation.
 - **Evidence:** the ochre `SIMULASI` label and the caveat under the monthly table.
 
-## Friction found in this pass
+## Friction found and fixed in this pass
 
-- The desktop chart shows a `USD/t` note beside the last point but no y-axis title; the tick
-  labels alone have to imply the unit.
-- The `Menu` button renders at 0×0 on desktop (hidden by design) but stays in the tab order
-  before it is displayable, so keyboard users can reach an invisible control.
-- Sources repeat the same link for each observation row (three ICC rows share one URL), which
-  reads as noise in the list.
+- Muted text was 3.38:1 on paper, below the 4.5:1 minimum. Fixed by darkening the muted
+  ink to `#665e51` and the simulation label to `#6b4f1a` on its wash.
+- The primary nav button inherited the 14px link size and the nav link colour, shrinking
+  the `GitHub` target and lowering its contrast. Fixed with an explicit nav button rule.
+- Sources repeated the same link for each observation row (three ICC rows share one URL).
+  Fixed by grouping each source once with its latest observation date.
+- Range inputs had no visible focus ring. Fixed with a `:focus-visible` outline.
+- A skip link (`Lompat ke konten`) now comes first in the tab order.
+- The operating result is announced to screen readers (`aria-live="polite"`).
+- The chart labels every point and shows one decimal, so the 874 / 840 / 829 series is
+  readable without colour; the last point is emphasised by weight, not a second colour.
+
+## Friction still open
+
+- The desktop chart has a `USD/t` note beside the last point but no y-axis title; the tick
+  labels alone imply the unit.
+- The `Menu` button is hidden on desktop with `visibility: hidden`, so it is out of the tab
+  order. Keyboard order at 1440px starts with the skip link, brand, nav links, then the
+  hero actions and sliders; no invisible control is reachable.
+- The hero h1 wraps to two lines in Chromium with the fallback serif (measured one line box
+  per span, two lines total in a 1120px container), which is within the intended 15ch measure.

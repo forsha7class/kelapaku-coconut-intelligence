@@ -53,26 +53,30 @@ def collect() -> dict[str, Any]:
 
     price_points = []
     for row in prices:
-        price_points.append({
-            "date": row["observation_date"],
-            "label": dt.date.fromisoformat(row["observation_date"]).strftime("%-d %b"),
-            "value": float(row["value"]),
-            "basis": row["price_basis"].upper(),
-            "source": row["source_name"],
-            "url": row["source_url"],
-            "note": row["notes"],
-        })
+        price_points.append(
+            {
+                "date": row["observation_date"],
+                "label": dt.date.fromisoformat(row["observation_date"]).strftime("%-d %b"),
+                "value": float(row["value"]),
+                "basis": row["price_basis"].upper(),
+                "source": row["source_name"],
+                "url": row["source_url"],
+                "note": row["notes"],
+            }
+        )
 
     dest_total_kg = sum(float(row["quantity_kg"]) for row in destinations)
     dest = []
     for row in sorted(destinations, key=lambda r: -float(r["quantity_kg"])):
         share = float(row["quantity_kg"]) / dest_total_kg * 100
-        dest.append({
-            "partner": row["partner"],
-            "tonnes": float(row["quantity_kg"]) / 1000,
-            "value_usd": float(row["trade_value_usd"]),
-            "share": round(share, 2),
-        })
+        dest.append(
+            {
+                "partner": row["partner"],
+                "tonnes": float(row["quantity_kg"]) / 1000,
+                "value_usd": float(row["trade_value_usd"]),
+                "share": round(share, 2),
+            }
+        )
 
     single = load_batches(ROOT / "examples/sample_batch.json")[0]
     monthly = load_batches(ROOT / "examples/sample_monthly_batches.json")
@@ -107,7 +111,7 @@ def price_chart(points: list[dict[str, Any]]) -> str:
         return top + (high - v) / (high - low) * plot_h
 
     ticks = [800, 850, 900]
-    described = ", ".join(f'{p["label"]} {fmt_num(p["value"])} dolar per ton' for p in points)
+    described = ", ".join(f"{p['label']} {fmt_num(p['value'])} dolar per ton" for p in points)
     label = f"Harga acuan copra domestik Indonesia (dipakai industri), Desember 2026: {described}"
     parts = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="{label}">']
     for tick in ticks:
@@ -119,7 +123,7 @@ def price_chart(points: list[dict[str, Any]]) -> str:
             f'<text class="axis" x="{left - 10}" y="{y(tick) + 4:.1f}"'
             f' text-anchor="end">{tick}</text>'
         )
-    path = " ".join(f'{"M" if i == 0 else "L"}{x(i):.1f} {y(v):.1f}' for i, v in enumerate(values))
+    path = " ".join(f"{'M' if i == 0 else 'L'}{x(i):.1f} {y(v):.1f}" for i, v in enumerate(values))
     parts.append(f'<path class="line" d="{path}"/>')
     for i, point in enumerate(points):
         is_last = i == len(points) - 1
@@ -133,12 +137,10 @@ def price_chart(points: list[dict[str, Any]]) -> str:
         )
         parts.append(
             f'<text class="axis" x="{cx}" y="{height - 16}" text-anchor="middle">'
-            f'{esc(point["label"])}</text>'
+            f"{esc(point['label'])}</text>"
         )
     latest_y = f"{y(values[-1]) + 4:.1f}"
-    parts.append(
-        f'<text class="axis basis" x="{width - right + 14}" y="{latest_y}">USD/t</text>'
-    )
+    parts.append(f'<text class="axis basis" x="{width - right + 14}" y="{latest_y}">USD/t</text>')
     parts.append("</svg>")
     return "".join(parts)
 
@@ -163,17 +165,21 @@ def share_bars(rows: list[dict[str, Any]], minimum: float = 4.0) -> str:
 
 def batch_card(batch: BatchInput) -> str:
     lines = [
-        ("Saleable copra", f'<span data-kg>{fmt_num(batch.saleable_copra_kg, 0)}</span> kg'),
-        ("Harga jual", f'IDR <span data-price>{fmt_num(batch.copra_price_idr_per_kg)}</span>/kg'),
-        ("By-product", f'IDR {fmt_num(batch.byproduct_revenue_idr)}'),
-        ("Biaya penuh", f'IDR {fmt_num(batch.fully_loaded_cost_idr)}'),
-        ("Hasil operasi", f'<strong data-op>IDR {fmt_num(batch.operating_result_idr)}</strong>'),
+        ("Saleable copra", f"<span data-kg>{fmt_num(batch.saleable_copra_kg, 0)}</span> kg"),
+        ("Harga jual", f"IDR <span data-price>{fmt_num(batch.copra_price_idr_per_kg)}</span>/kg"),
+        ("By-product", f"IDR {fmt_num(batch.byproduct_revenue_idr)}"),
+        ("Biaya penuh", f"IDR {fmt_num(batch.fully_loaded_cost_idr)}"),
+        (
+            "Hasil operasi",
+            f'<strong data-op aria-live="polite">'
+            f'IDR {fmt_num(batch.operating_result_idr)}</strong>',
+        ),
         (
             "Break-even",
-            f'IDR <span data-be>{fmt_num(batch.break_even_copra_price_idr_per_kg)}</span>/kg',
+            f"IDR <span data-be>{fmt_num(batch.break_even_copra_price_idr_per_kg)}</span>/kg",
         ),
     ]
-    rows = "".join(f'<dt>{label}</dt><dd>{value}</dd>' for label, value in lines)
+    rows = "".join(f"<dt>{label}</dt><dd>{value}</dd>" for label, value in lines)
     return f'<dl class="ledger">{rows}</dl>'
 
 
@@ -193,13 +199,13 @@ def sensitivity_table(rows: list[dict[str, Any]]) -> str:
         delta = by_name[name]["delta_vs_base_idr"]
         rows.append(
             f'<tr><td>{esc(name)}</td><td class="num{" neg" if delta < 0 else ""}">'
-            f'{fmt_signed(delta)}</td></tr>'
+            f"{fmt_signed(delta)}</td></tr>"
         )
     body = "".join(rows)
     head = '<tr><th>Skenario</th><th class="num">Δ hasil operasi</th></tr>'
     return (
         f'<div class="table-scroll"><table class="mini"><thead>{head}</thead>'
-        f'<tbody>{body}</tbody></table></div>'
+        f"<tbody>{body}</tbody></table></div>"
     )
 
 
@@ -224,7 +230,7 @@ def monthly_table(batches: list[BatchInput]) -> str:
     body = "".join(rows)
     return (
         f'<div class="table-scroll"><table class="table"><thead>{head}</thead>'
-        f'<tbody>{body}</tbody></table></div>'
+        f"<tbody>{body}</tbody></table></div>"
     )
 
 
@@ -254,11 +260,11 @@ def indicator_rows(rows: list[dict[str, str]]) -> str:
     )
     head = (
         '<tr><th>Indikator</th><th class="num">Periode</th><th class="num">Nilai</th>'
-        '<th>Status</th><th>Sumber</th></tr>'
+        "<th>Status</th><th>Sumber</th></tr>"
     )
     return (
         f'<div class="table-scroll"><table class="table"><thead>{head}</thead>'
-        f'<tbody>{body}</tbody></table></div>'
+        f"<tbody>{body}</tbody></table></div>"
     )
 
 
@@ -310,11 +316,11 @@ def build(force: bool) -> Path:
     }
 
     stats = [
-        ("ICC acuan domestik", f'US${fmt_num(latest["value"])}', "per ton · 19 Des 2026"),
+        ("ICC acuan domestik", f"US${fmt_num(latest['value'])}", "per ton · 19 Des 2026"),
         ("Ekspor copra 2024", "29.740 t", "HS 120300 · WITS"),
         (
             "Tujuan terbesar",
-            f'{dest[0]["partner"]} {dest[0]["share"]:.1f}%',
+            f"{dest[0]['partner']} {dest[0]['share']:.1f}%",
             "dari volume ekspor copra",
         ),
         ("Sektor kelapa 2025", "US$2,50 miliar", "agregat sektor · Kementan"),
@@ -354,7 +360,7 @@ def build(force: bool) -> Path:
         "SENSITIVITY": sensitivity_table(data["sensitivity"]),
         "MONTHLY_TABLE": monthly_table(data["monthly_batches"]),
         "MONTHLY_RESULT": fmt_num(monthly["operating_result_idr"]),
-        "MONTHLY_MARGIN": f'{monthly["weighted_margin_pct"]:.2f}',
+        "MONTHLY_MARGIN": f"{monthly['weighted_margin_pct']:.2f}",
         "MONTHLY_RECEIVABLES": fmt_num(monthly["receivables_idr"]),
         "TAXONOMY": taxonomy_list(data["taxonomy"]),
         "INDICATORS": indicator_rows(data["indicators"]),

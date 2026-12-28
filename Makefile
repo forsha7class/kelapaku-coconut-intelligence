@@ -1,4 +1,4 @@
-.PHONY: help test lint format run site clean
+.PHONY: help test lint format run site data clean
 
 PYTHON ?= python3
 
@@ -19,6 +19,9 @@ run:  ## Run the sample batch through the model
 
 site:  ## Rebuild the landing page from the research data
 	$(PYTHON) scripts/build_site.py --force
+
+data:  ## Validate the raw CSVs against the evidence rules
+	$(PYTHON) scripts/check_data.py
 
 clean:  ## Remove Python caches
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

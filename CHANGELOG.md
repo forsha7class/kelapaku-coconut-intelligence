@@ -34,6 +34,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Added `examples/sample_monthly_batches.json` (simulation).
 - Test suite expanded from 5 to 21 tests.
 
+### Accessibility and data checks (2026-12-28)
+
+- All text now clears 4.5:1 contrast (muted ink `#665e51`, simulation label
+  `#6b4f1a` on its wash); the lowest pair measures 5.62:1.
+- Added a skip link, a visible focus ring on the range inputs, and an
+  `aria-live` announcement for the operating result.
+- Nav primary button no longer inherits the link size or colour.
+- Source list groups each source once with its latest observation date.
+- Chart labels every point with one decimal and no longer relies on colour.
+- Added `scripts/check_data.py`, which validates the raw CSVs against the
+  evidence rules (required columns, source URL, ISO dates, numeric values,
+  allowed status, duplicates). Wired into CI and `make data`.
+- Added `tests/test_check_data.py`; suite is now 36 tests.
+
 ### Fixed and hardened (2026-12-28 second review)
 
 - Reject non-finite numbers (`NaN`, `Infinity`) in batch inputs and costs.

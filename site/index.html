@@ -18,7 +18,7 @@
       --surface-2: #efe9dd;
       --ink: #1e1b16;
       --ink-2: #5c5447;
-      --ink-3: #8a8172;
+      --ink-3: #665e51;
       --rule: #ddd3c1;
       --rule-soft: #e8e0d1;
       --accent: #3f5d43;
@@ -55,6 +55,17 @@
     a:hover { color: var(--ink); }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
     .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 32px; }
+    .skip {
+      position: absolute; left: 16px; top: -48px; z-index: 20;
+      background: var(--ink); color: var(--paper);
+      border-radius: var(--r-sm); padding: 8px 14px; font-size: 14px;
+      text-decoration: none; transition: top 140ms ease;
+    }
+    .skip:focus { top: 8px; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; margin: -1px;
+      padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
     .mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0; }
     .muted { color: var(--ink-3); }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -80,11 +91,12 @@
       text-decoration: none; transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
     .btn-primary { background: var(--accent); color: #f7f5ee; }
+    .nav a.btn-primary { color: #f7f5ee; }
     .btn-primary:hover { background: var(--accent-ink); color: #fff; }
     .btn-quiet { border-color: var(--rule); color: var(--ink); background: transparent; }
     .btn-quiet:hover { border-color: var(--ink-3); }
     .nav .btn { margin-left: 4px; }
-    .menu-btn { display: none; margin-left: auto; background: none; border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 6px 10px; color: var(--ink); font: inherit; }
+    .menu-btn { display: none; visibility: hidden; margin-left: auto; background: none; border: 1px solid var(--rule); border-radius: var(--r-sm); padding: 6px 10px; color: var(--ink); font: inherit; }
 
     /* hero */
     .hero { padding: 72px 0 56px; border-bottom: 1px solid var(--rule); }
@@ -124,10 +136,9 @@
     .chart .grid { stroke: var(--rule-soft); stroke-width: 1; }
     .chart .axis { fill: var(--ink-3); font-family: var(--mono); font-size: 11px; }
     .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-    .chart .dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
-    .chart .dot.last { fill: var(--accent); }
+    .chart .dot { fill: var(--accent); stroke: none; }
     .chart .val { fill: var(--ink-2); font-family: var(--mono); font-size: 11px; }
-    .chart .val.last { fill: var(--ink); font-weight: 600; }
+    .chart .val.last { fill: var(--ink); font-weight: 500; }
     .caveat { font-size: 13px; color: var(--ink-2); margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--rule-soft); }
 
     /* share list */
@@ -149,7 +160,7 @@
     .field input[type=range] { width: 100%; accent-color: var(--accent); }
     .field input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
     .field .hint { font-size: 12px; color: var(--ink-3); margin: 4px 0 0; }
-    .sim-label { font-family: var(--mono); font-size: 11px; color: var(--ochre); border: 1px solid color-mix(in srgb, var(--ochre) 40%, var(--rule)); border-radius: 4px; padding: 2px 6px; }
+    .sim-label { font-family: var(--mono); font-size: 11px; color: #6b4f1a; border: 1px solid color-mix(in srgb, var(--ochre) 55%, var(--rule)); background: color-mix(in srgb, var(--ochre) 10%, var(--surface)); border-radius: 4px; padding: 2px 6px; }
     .ledger { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: 0; }
     .ledger dt, .ledger dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--rule-soft); font-size: 14px; }
     .ledger dt { color: var(--ink-2); }
@@ -212,7 +223,7 @@
       .docs-list { columns: 1; }
       .nav { display: none; }
       .nav.open { display: flex; position: absolute; top: 60px; left: 0; right: 0; background: var(--paper); border-bottom: 1px solid var(--rule); padding: 16px 20px; flex-direction: column; gap: 14px; }
-      .menu-btn { display: inline-block; }
+      .menu-btn { display: inline-block; visibility: visible; }
       .hero { padding: 48px 0 40px; }
       section { padding: 48px 0; }
       .share-list li { grid-template-columns: 72px minmax(0, 1fr); }
@@ -225,6 +236,7 @@
   </style>
 </head>
 <body>
+  <a class="skip" href="#top">Lompat ke konten</a>
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="#top" aria-label="Kelapaku Coconut Intelligence">
@@ -316,7 +328,7 @@
               <h3>Lembar batch</h3>
               <span class="sim-label">SIMULASI</span>
             </div>
-            <dl class="ledger"><dt>Saleable copra</dt><dd><span data-kg>1.000</span> kg</dd><dt>Harga jual</dt><dd>IDR <span data-price>12.000</span>/kg</dd><dt>By-product</dt><dd>IDR 250.000</dd><dt>Biaya penuh</dt><dd>IDR 9.950.000</dd><dt>Hasil operasi</dt><dd><strong data-op>IDR 2.300.000</strong></dd><dt>Break-even</dt><dd>IDR <span data-be>9.700</span>/kg</dd></dl>
+            <dl class="ledger"><dt>Saleable copra</dt><dd><span data-kg>1.000</span> kg</dd><dt>Harga jual</dt><dd>IDR <span data-price>12.000</span>/kg</dd><dt>By-product</dt><dd>IDR 250.000</dd><dt>Biaya penuh</dt><dd>IDR 9.950.000</dd><dt>Hasil operasi</dt><dd><strong data-op aria-live="polite">IDR 2.300.000</strong></dd><dt>Break-even</dt><dd>IDR <span data-be>9.700</span>/kg</dd></dl>
             <div class="rule-line" aria-hidden="true"></div>
             <h3>Uji sensitivitas</h3>
             <div class="table-scroll"><table class="mini"><thead><tr><th>Skenario</th><th class="num">Δ hasil operasi</th></tr></thead><tbody><tr><td>raw material +10%</td><td class="num neg">−IDR 650.000</td></tr><tr><td>copra price -10%</td><td class="num neg">−IDR 1.200.000</td></tr><tr><td>saleable yield -5pp</td><td class="num neg">−IDR 600.000</td></tr><tr><td>drying +10%</td><td class="num neg">−IDR 85.000</td></tr><tr><td>by-product zero</td><td class="num neg">−IDR 250.000</td></tr></tbody></table></div>
@@ -370,7 +382,7 @@
           <p>Setiap angka di halaman ini berasal dari baris data di repo yang menyertakan URL sumber.</p>
         </div>
         <div class="table-scroll"><table class="table"><thead><tr><th>Indikator</th><th class="num">Periode</th><th class="num">Nilai</th><th>Status</th><th>Sumber</th></tr></thead><tbody><tr><td>Copra exports</td><td class="num">2024</td><td class="num">29.739.7 tonne</td><td><span class="tag">verified</span></td><td class="src">World Bank WITS / UN Comtrade</td></tr><tr><td>Copra export value</td><td class="num">2024</td><td class="num">25.7 million USD</td><td><span class="tag">verified</span></td><td class="src">World Bank WITS / UN Comtrade</td></tr><tr><td>Coconut sector export value</td><td class="num">2025</td><td class="num">2.500.4 million USD</td><td><span class="tag">verified as published</span></td><td class="src">Kementerian Pertanian</td></tr><tr><td>Coconut sector export value</td><td class="num">2026 provisional</td><td class="num">1.691.3 million USD</td><td><span class="tag">provisional</span></td><td class="src">Kementerian Pertanian</td></tr></tbody></table></div>
-        <ul class="sources" style="margin-top:24px">
+        <ul class="sources" style="margin-top:24px" aria-label="Sumber data">
           <li><a href="https://coconutcommunity.org/page-statistics/weekly-price-update" rel="noopener">International Coconut Community</a><span class="muted">DOMESTIC INDUSTRY USE · terbaru 2026-12-19</span></li><li><a href="https://coconutcommunity.org/storage/files/document/wpu2026-12.pdf" rel="noopener">International Coconut Community</a><span class="muted">DOMESTIC INDUSTRY USE · terbaru 2026-12-05</span></li><li><a href="https://wits.worldbank.org/trade/comtrade/en/country/IDN/year/2024/tradeflow/Exports/partner/ALL/product/120300" rel="noopener">World Bank WITS / UN Comtrade</a><span class="muted">Copra exports</span></li><li><a href="https://wits.worldbank.org/trade/comtrade/en/country/IDN/year/2024/tradeflow/Exports/partner/ALL/product/120300" rel="noopener">World Bank WITS / UN Comtrade</a><span class="muted">Copra export value</span></li><li><a href="https://satudata.pertanian.go.id/assets/docs/publikasi/d7c7ac7ba7a520f26db5cbbf58adf007.pdf" rel="noopener">Kementerian Pertanian</a><span class="muted">Coconut sector export value</span></li><li><a href="https://satudata.pertanian.go.id/assets/docs/publikasi/d7c7ac7ba7a520f26db5cbbf58adf007.pdf" rel="noopener">Kementerian Pertanian</a><span class="muted">Coconut sector export value</span></li>
         </ul>
         <p class="disclaimer" style="margin-top:24px">Halaman ini adalah alat riset dan pendukung keputusan, bukan nasihat keuangan, hukum, ekspor, atau keamanan pangan. Harga acuan nasional tidak sama dengan harga transaksi lokal.</p>
