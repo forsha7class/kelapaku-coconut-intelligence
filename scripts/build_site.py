@@ -108,18 +108,37 @@ def price_chart(points: list[dict[str, Any]]) -> str:
         return top + (high - v) / (high - low) * plot_h
 
     ticks = [800, 850, 900]
-    parts = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="Harga acuan copra domestik Indonesia (dipakai industri), Desember 2026: {", ".join(f"{p["label"]} {fmt_num(p["value"])} dolar per ton" for p in points)}">']
+    described = ", ".join(f'{p["label"]} {fmt_num(p["value"])} dolar per ton' for p in points)
+    label = f"Harga acuan copra domestik Indonesia (dipakai industri), Desember 2026: {described}"
+    parts = [f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="{label}">']
     for tick in ticks:
-        parts.append(f'<line class="grid" x1="{left}" x2="{width - right}" y1="{y(tick):.1f}" y2="{y(tick):.1f}"/>')
-        parts.append(f'<text class="axis" x="{left - 10}" y="{y(tick) + 4:.1f}" text-anchor="end">{tick}</text>')
+        tick_y = f"{y(tick):.1f}"
+        parts.append(
+            f'<line class="grid" x1="{left}" x2="{width - right}" y1="{tick_y}" y2="{tick_y}"/>'
+        )
+        parts.append(
+            f'<text class="axis" x="{left - 10}" y="{y(tick) + 4:.1f}"'
+            f' text-anchor="end">{tick}</text>'
+        )
     path = " ".join(f'{"M" if i == 0 else "L"}{x(i):.1f} {y(v):.1f}' for i, v in enumerate(values))
     parts.append(f'<path class="line" d="{path}"/>')
     for i, point in enumerate(points):
         is_last = i == len(points) - 1
-        parts.append(f'<circle class="dot{" last" if is_last else ""}" cx="{x(i):.1f}" cy="{y(point["value"]):.1f}" r="{4 if is_last else 3}"/>')
-        parts.append(f'<text class="val{" last" if is_last else ""}" x="{x(i):.1f}" y="{y(point["value"]) - 12:.1f}" text-anchor="middle">{fmt_num(point["value"])}</text>')
-        parts.append(f'<text class="axis" x="{x(i):.1f}" y="{height - 16}" text-anchor="middle">{esc(point["label"])}</text>')
-    parts.append(f'<text class="axis basis" x="{width - right + 14}" y="{y(values[-1]) + 4:.1f}">USD/t</text>')
+        cls = " last" if is_last else ""
+        cx, cy = f"{x(i):.1f}", f"{y(point["value"]):.1f}"
+        parts.append(f'<circle class="dot{cls}" cx="{cx}" cy="{cy}" r="{4 if is_last else 3}"/>')
+        parts.append(
+            f'<text class="val{cls}" x="{cx}" y="{y(point["value"]) - 12:.1f}"'
+            f' text-anchor="middle">{fmt_num(point["value"])}</text>'
+        )
+        parts.append(
+            f'<text class="axis" x="{cx}" y="{height - 16}" text-anchor="middle">'
+            f'{esc(point["label"])}</text>'
+        )
+    latest_y = f"{y(values[-1]) + 4:.1f}"
+    parts.append(
+        f'<text class="axis basis" x="{width - right + 14}" y="{latest_y}">USD/t</text>'
+    )
     parts.append("</svg>")
     return "".join(parts)
 
@@ -129,10 +148,12 @@ def share_bars(rows: list[dict[str, Any]], minimum: float = 4.0) -> str:
     parts = ['<ul class="share-list">']
     for i, row in enumerate(rows):
         colour = COLOURS[i] if i < len(COLOURS) else "sand"
+        width_pct = max(row["share"] / top * 100, minimum)
         parts.append(
             "<li>"
             f'<span class="share-name">{esc(row["partner"])}</span>'
-            f'<span class="share-track"><span class="share-bar {colour}" style="width:{max(row["share"] / top * 100, minimum):.2f}%"></span></span>'
+            f'<span class="share-track">'
+            f'<span class="share-bar {colour}" style="width:{width_pct:.2f}%"></span></span>'
             f'<span class="share-value">{fmt_num(row["tonnes"], 1)} t · {row["share"]:.1f}%</span>'
             "</li>"
         )
@@ -147,21 +168,39 @@ def batch_card(batch: BatchInput) -> str:
         ("By-product", f'IDR {fmt_num(batch.byproduct_revenue_idr)}'),
         ("Biaya penuh", f'IDR {fmt_num(batch.fully_loaded_cost_idr)}'),
         ("Hasil operasi", f'<strong data-op>IDR {fmt_num(batch.operating_result_idr)}</strong>'),
-        ("Break-even", f'IDR <span data-be>{fmt_num(batch.break_even_copra_price_idr_per_kg)}</span>/kg'),
+        (
+            "Break-even",
+            f'IDR <span data-be>{fmt_num(batch.break_even_copra_price_idr_per_kg)}</span>/kg',
+        ),
     ]
     rows = "".join(f'<dt>{label}</dt><dd>{value}</dd>' for label, value in lines)
     return f'<dl class="ledger">{rows}</dl>'
 
 
 def sensitivity_table(rows: list[dict[str, Any]]) -> str:
-    keep = ["raw material +10%", "copra price -10%", "saleable yield -5pp", "drying +10%", "by-product zero"]
+    keep = [
+        "raw material +10%",
+        "copra price -10%",
+        "saleable yield -5pp",
+        "drying +10%",
+        "by-product zero",
+    ]
     by_name = {row["scenario"]: row for row in rows}
-    body = "".join(
-        f'<tr><td>{esc(name)}</td><td class="num{" neg" if by_name[name]["delta_vs_base_idr"] < 0 else ""}">{fmt_signed(by_name[name]["delta_vs_base_idr"])}</td></tr>'
-        for name in keep
-        if name in by_name
+    rows = []
+    for name in keep:
+        if name not in by_name:
+            continue
+        delta = by_name[name]["delta_vs_base_idr"]
+        rows.append(
+            f'<tr><td>{esc(name)}</td><td class="num{" neg" if delta < 0 else ""}">'
+            f'{fmt_signed(delta)}</td></tr>'
+        )
+    body = "".join(rows)
+    head = '<tr><th>Skenario</th><th class="num">Δ hasil operasi</th></tr>'
+    return (
+        f'<div class="table-scroll"><table class="mini"><thead>{head}</thead>'
+        f'<tbody>{body}</tbody></table></div>'
     )
-    return f'<div class="table-scroll"><table class="mini"><thead><tr><th>Skenario</th><th class="num">Δ hasil operasi</th></tr></thead><tbody>{body}</tbody></table></div>'
 
 
 def fmt_signed(value: float) -> str:
@@ -170,14 +209,23 @@ def fmt_signed(value: float) -> str:
 
 
 def monthly_table(batches: list[BatchInput]) -> str:
-    head = '<tr><th>Batch</th><th class="num">Saleable kg</th><th class="num">Harga IDR/kg</th><th class="num">Hasil operasi</th><th class="num">Tempo bayar</th></tr>'
-    body = "".join(
-        f'<tr><td>{esc(b.batch_id)}</td><td class="num">{fmt_num(b.saleable_copra_kg)}</td>'
-        f'<td class="num">{fmt_num(b.copra_price_idr_per_kg)}</td><td class="num">{fmt_num(b.operating_result_idr)}</td>'
-        f'<td class="num">{fmt_days(b.cash_collection_days)}</td></tr>'
-        for b in batches
+    head = (
+        '<tr><th>Batch</th><th class="num">Saleable kg</th><th class="num">Harga IDR/kg</th>'
+        '<th class="num">Hasil operasi</th><th class="num">Tempo bayar</th></tr>'
     )
-    return f'<div class="table-scroll"><table class="table"><thead>{head}</thead><tbody>{body}</tbody></table></div>'
+    rows = []
+    for b in batches:
+        rows.append(
+            f'<tr><td>{esc(b.batch_id)}</td><td class="num">{fmt_num(b.saleable_copra_kg)}</td>'
+            f'<td class="num">{fmt_num(b.copra_price_idr_per_kg)}</td>'
+            f'<td class="num">{fmt_num(b.operating_result_idr)}</td>'
+            f'<td class="num">{fmt_days(b.cash_collection_days)}</td></tr>'
+        )
+    body = "".join(rows)
+    return (
+        f'<div class="table-scroll"><table class="table"><thead>{head}</thead>'
+        f'<tbody>{body}</tbody></table></div>'
+    )
 
 
 def taxonomy_list(rows: list[dict[str, str]]) -> str:
@@ -186,9 +234,11 @@ def taxonomy_list(rows: list[dict[str, str]]) -> str:
         groups.setdefault(row["relationship_to_copra"], []).append(row)
     parts = ['<div class="taxonomy">']
     for group, items in groups.items():
-        parts.append(f'<article class="tax-group"><h4>{esc(group.replace("_", " ").lower())}</h4><ul>')
+        heading = esc(group.replace("_", " ").lower())
+        parts.append(f'<article class="tax-group"><h4>{heading}</h4><ul>')
         for item in items:
-            parts.append(f'<li>{esc(item["product"])} <span class="muted">{esc(item["verification_status"].replace("_", " ").lower())}</span></li>')
+            status = esc(item["verification_status"].replace("_", " ").lower())
+            parts.append(f'<li>{esc(item["product"])} <span class="muted">{status}</span></li>')
         parts.append("</ul></article>")
     parts.append("</div>")
     return "".join(parts)
@@ -202,18 +252,28 @@ def indicator_rows(rows: list[dict[str, str]]) -> str:
         f'<td class="src">{esc(r["source_name"])}</td></tr>'
         for r in rows
     )
-    return f'<div class="table-scroll"><table class="table"><thead><tr><th>Indikator</th><th class="num">Periode</th><th class="num">Nilai</th><th>Status</th><th>Sumber</th></tr></thead><tbody>{body}</tbody></table></div>'
+    head = (
+        '<tr><th>Indikator</th><th class="num">Periode</th><th class="num">Nilai</th>'
+        '<th>Status</th><th>Sumber</th></tr>'
+    )
+    return (
+        f'<div class="table-scroll"><table class="table"><thead>{head}</thead>'
+        f'<tbody>{body}</tbody></table></div>'
+    )
 
 
 def research_index() -> str:
     items = []
     for path in sorted(DOCS.glob("*.md")):
-        title = next(
-            (line.removeprefix("# ").strip() for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("# ")),
-            path.stem,
+        headings = (
+            line.removeprefix("# ").strip()
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.startswith("# ")
         )
+        title = next(headings, path.stem)
         items.append(
-            f'<li><span class="mono">{esc(path.stem)}</span> <span class="doc-title">{esc(title)}</span></li>'
+            f'<li><span class="mono">{esc(path.stem)}</span>'
+            f'<span class="doc-title">{esc(title)}</span></li>'
         )
     return f'<ul class="docs-list">{"".join(items)}</ul>'
 
@@ -252,12 +312,17 @@ def build(force: bool) -> Path:
     stats = [
         ("ICC acuan domestik", f'US${fmt_num(latest["value"])}', "per ton · 19 Des 2026"),
         ("Ekspor copra 2024", "29.740 t", "HS 120300 · WITS"),
-        ("Tujuan terbesar", f'{dest[0]["partner"]} {dest[0]["share"]:.1f}%', "dari volume ekspor copra"),
+        (
+            "Tujuan terbesar",
+            f'{dest[0]["partner"]} {dest[0]["share"]:.1f}%',
+            "dari volume ekspor copra",
+        ),
         ("Sektor kelapa 2025", "US$2,50 miliar", "agregat sektor · Kementan"),
     ]
     stat_html = "".join(
         f'<article class="stat"><span class="stat-label">{esc(label)}</span>'
-        f'<span class="stat-value">{esc(value)}</span><span class="stat-note">{esc(note)}</span></article>'
+        f'<span class="stat-value">{esc(value)}</span>'
+        f'<span class="stat-note">{esc(note)}</span></article>'
         for label, value, note in stats
     )
 
@@ -267,10 +332,12 @@ def build(force: bool) -> Path:
         "destinations_source": (ROOT / "data/raw/copra_export_destinations_2024.csv").exists(),
     }
     source_rows = "".join(
-        f'<li><a href="{esc(s["url"])}" rel="noopener">{esc(s["source"])}</a> <span class="muted">{esc(s["basis"])} · {esc(s["date"])}</span></li>'
+        f'<li><a href="{esc(s["url"])}" rel="noopener">{esc(s["source"])}</a>'
+        f'<span class="muted">{esc(s["basis"])} · {esc(s["date"])}</span></li>'
         for s in sources["prices"]
     ) + "".join(
-        f'<li><a href="{esc(i["source_url"])}" rel="noopener">{esc(i["source_name"])}</a> <span class="muted">{esc(i["indicator"])}</span></li>'
+        f'<li><a href="{esc(i["source_url"])}" rel="noopener">{esc(i["source_name"])}</a>'
+        f'<span class="muted">{esc(i["indicator"])}</span></li>'
         for i in data["indicators"]
     )
 

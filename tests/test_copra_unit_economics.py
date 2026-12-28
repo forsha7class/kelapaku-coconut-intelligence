@@ -228,7 +228,9 @@ class CopraUnitEconomicsTests(unittest.TestCase):
         self.assertEqual(summary["total_cost_idr"], 980000)
         self.assertEqual(summary["operating_result_idr"], 970000)
         self.assertAlmostEqual(summary["weighted_margin_pct"], 49.7435897, places=5)
-        self.assertAlmostEqual(summary["weighted_realised_price_idr_per_kg"], 12666.6666667, places=5)
+        self.assertAlmostEqual(
+            summary["weighted_realised_price_idr_per_kg"], 12666.6666667, places=5
+        )
         self.assertAlmostEqual(summary["weighted_cost_per_kg_idr"], 6533.3333333, places=5)
         self.assertAlmostEqual(summary["weighted_avg_collection_days"], 29.2307692, places=5)
 
