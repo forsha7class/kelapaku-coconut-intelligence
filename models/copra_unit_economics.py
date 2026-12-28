@@ -183,6 +183,11 @@ class BatchInput:
         return self.operating_result_idr / self.total_revenue_idr * 100
 
     @property
+    def net_revenue_idr(self) -> float:
+        """Total revenue the buyer owes after deductions."""
+        return self.total_revenue_idr - self.deductions_idr
+
+    @property
     def net_received_idr(self) -> float:
         """Operating result after buyer deductions (claims, penalties, freight)."""
         return self.operating_result_idr - self.deductions_idr
@@ -329,15 +334,41 @@ def single_report(batch: BatchInput, as_of: dt.date | None = None) -> dict[str, 
     if as_of is not None:
         paid = batch.payment_date is not None and batch.payment_date <= as_of
         report["as_of"] = as_of.isoformat()
-        report["cash_collected_idr"] = round(batch.total_revenue_idr, 2) if paid else 0.0
-        report["receivables_idr"] = round(0.0 if paid else batch.total_revenue_idr, 2)
+        report["cash_collected_idr"] = round(batch.net_revenue_idr, 2) if paid else 0.0
+        report["receivables_idr"] = round(0.0 if paid else batch.net_revenue_idr, 2)
     return report
 
 
 # --- sensitivity analysis -----------------------------------------------------------
 
 
+SCENARIO_KEYS = frozenset(
+    {
+        "name",
+        "yield_delta_pp",
+        "saleable_kg_delta_pct",
+        "acceptance_rate_pct",
+        "copra_price_delta_pct",
+        "copra_price_delta_idr",
+        "byproduct_revenue_idr",
+        "raw_material_delta_pct",
+        "drying_energy_delta_pct",
+        "labour_delta_pct",
+        "transport_delta_pct",
+        "quality_cost_delta_idr",
+        "overhead_delta_pct",
+        "collection_days_delta",
+    }
+)
+
+
 def _apply_scenario(batch: BatchInput, scenario: dict[str, Any]) -> BatchInput:
+    unknown = sorted(set(scenario) - SCENARIO_KEYS)
+    if unknown:
+        raise ValueError(
+            f"unknown scenario keys: {', '.join(unknown)} "
+            f"(allowed: {', '.join(sorted(SCENARIO_KEYS))})"
+        )
     changes: dict[str, Any] = {}
 
     def scale(value: float, pct_key: str, absolute_key: str | None = None) -> float:
@@ -517,14 +548,15 @@ def aggregate_batches(batches: list[BatchInput], as_of: dt.date | None = None) -
     }
 
     if as_of is not None:
+        net_total = sum(b.net_revenue_idr for b in batches)
         collected = sum(
-            b.total_revenue_idr
+            b.net_revenue_idr
             for b in batches
             if b.payment_date is not None and b.payment_date <= as_of
         )
         summary["as_of"] = as_of.isoformat()
         summary["cash_collected_idr"] = round(collected, 2)
-        summary["receivables_idr"] = round(total_revenue - collected, 2)
+        summary["receivables_idr"] = round(net_total - collected, 2)
     return summary
 
 

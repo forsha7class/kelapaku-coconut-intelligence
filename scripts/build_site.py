@@ -300,7 +300,11 @@ def _stats_html(data: dict[str, Any]) -> str:
     latest = data["prices"][-1]
     dest = data["destinations"]
     stats = [
-        ("ICC acuan domestik", f"US${fmt_num(latest['value'])}", "per ton · 19 Des 2026"),
+        (
+            "ICC acuan domestik",
+            f"US${fmt_num(latest['value'])}",
+            f"per ton · {latest['label']} {latest['date'][:4]}",
+        ),
         ("Ekspor copra 2024", "29.740 t", "HS 120300 · WITS"),
         (
             "Tujuan terbesar",

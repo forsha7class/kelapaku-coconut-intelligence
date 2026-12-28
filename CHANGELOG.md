@@ -34,6 +34,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Added `examples/sample_monthly_batches.json` (simulation).
 - Test suite expanded from 5 to 21 tests.
 
+### Data correction and third review (2026-12-28)
+
+- Corrected the ICC copra series against the source PDFs. Rows for 12 Dec (840)
+  and 19 Dec (829) could not be found in any ICC bulletin; the 829.16 figure on
+  the ICC website chart is labelled *Copra (Philippines Domestic)*. Both rows
+  were removed. The October and November Indonesian quotations were added from
+  the published bulletins, and the series now ends at US$874/t on 5 Dec 2026
+  (the only dated column in the December bulletin).
+- The site's latest-price note is computed from the data instead of a hardcoded
+  date.
+- Model: unknown scenario keys are rejected (a typo like `magic_delta` used to
+  run silently as a no-op).
+- Model: `as_of` cash and receivables use `net_revenue_idr` (after buyer
+  deductions) instead of gross revenue.
+- Test suite expanded from 44 to 46 tests.
+
 ### Engine extensions (2026-12-28)
 
 - Model: buyer `deductions_idr` with `net_received_idr` in the report.

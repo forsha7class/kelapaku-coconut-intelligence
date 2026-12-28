@@ -21,7 +21,7 @@ Research baseline: 28 December 2026. Links are provided for traceability. Before
 
 5. **International Coconut Community — Weekly Price Update**  
    https://coconutcommunity.org/page-statistics/weekly-price-update  
-   Used for 19 December 2026 Indonesia domestic copra industry-use benchmark of US$829/t and related product quotations.
+   Used for the Indonesia domestic copra industry-use series (Oct-Dec 2026) and related product quotations. Only the 5 December 2026 column is dated in the December bulletin; the later columns were empty and are not recorded.
 6. **International Coconut Community — December 2026 price bulletin (PDF)**  
    https://coconutcommunity.org/storage/files/document/wpu2026-12.pdf  
    Contains weekly observations for 5, 12, and 19 December 2026; the 26 December column for the Indonesia copra series was blank in the retrieved table.

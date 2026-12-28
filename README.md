@@ -120,7 +120,7 @@ Copy `data/templates/copra_batch_log.csv` for each production or trading batch. 
 ## Initial research baseline
 
 - Indonesia exported about **29,739.7 tonnes of copra worth US$25.75 million in 2024** (HS 120300; WITS/UN Comtrade). This is a historical trade statistic, not a current local price.
-- ICC's 19 December 2026 price update showed **US$829/tonne** for Indonesian domestic copra, industry-use reference. This is not a Bali farm-gate quote and must not be used as a direct buying price.
+- ICC's 5 December 2026 price update showed **US$874/tonne** for Indonesian domestic copra, industry-use reference. This is not a Bali farm-gate quote and must not be used as a direct buying price.
 - FAO Feedipedia describes copra meal/cake as the residue from oil extraction and documents mechanical and solvent extraction pathways. Its illustrative conversion values are not a guaranteed yield for a local mill.
 - Kelapaku's 28 December 2026 research rated copra as a commodity with thin margins and a low analyst-assessed margin score. That is a warning to validate batch economics, not a final judgement on Kelapaku's actual operation.
 

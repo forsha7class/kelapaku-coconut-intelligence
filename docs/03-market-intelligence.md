@@ -17,13 +17,20 @@
 
 | Observation date | Indonesian domestic copra, industry use (US$/t) | Note |
 |---|---:|---|
-| 5 Dec 2026 | 874 | Industry-use reference quotation |
-| 12 Dec 2026 | 840 | Industry-use reference quotation |
-| 19 Dec 2026 | 829 | Latest published snapshot located for this baseline |
+| 3 Oct 2026 | 935 | Industry-use reference quotation |
+| 10 Oct 2026 | 919 | Industry-use reference quotation |
+| 17 Oct 2026 | 860 | Industry-use reference quotation |
+| 24 Oct 2026 | 881 | Industry-use reference quotation |
+| 31 Oct 2026 | 902 | Industry-use reference quotation |
+| 7 Nov 2026 | 904 | Industry-use reference quotation |
+| 14 Nov 2026 | 892 | Industry-use reference quotation |
+| 21 Nov 2026 | 909 | Industry-use reference quotation |
+| 28 Nov 2026 | 878 | Industry-use reference quotation |
+| 5 Dec 2026 | 874 | Latest dated column in the December bulletin |
 
 The ICC December document also lists the Philippines domestic millgate coconut oil at US$1,624/t on 19 December 2026. This is a different country and product basis; it is not a direct copra conversion price for a Bali producer.
 
-**Do not use US$829/t as a Bali farm-gate price.** It is an Indonesian domestic industry-use quotation. A real local netback needs transport, quality, moisture, location, handling, taxes, buyer basis, and transaction evidence.
+**Do not use US$874/t as a Bali farm-gate price.** It is an Indonesian domestic industry-use quotation. A real local netback needs transport, quality, moisture, location, handling, taxes, buyer basis, and transaction evidence.
 
 ## 3. Market cycle signal
 

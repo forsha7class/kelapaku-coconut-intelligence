@@ -477,6 +477,32 @@ class CopraUnitEconomicsTests(unittest.TestCase):
                 }
             )
 
+    # --- third review (2026-12-28) ---------------------------------------------------
+
+    def test_unknown_scenario_key_rejected(self):
+        with self.assertRaises(ValueError) as ctx:
+            run_sensitivity(self.make_batch(), [{"name": "typo", "magic_delta": 5}])
+        self.assertIn("magic_delta", str(ctx.exception))
+
+    def test_as_of_receivable_is_net_of_deductions(self):
+        batch = BatchInput.from_dict(
+            {
+                "batch_id": "NET-ASOF",
+                "saleable_copra_kg": 100,
+                "copra_price_idr_per_kg": 1000,
+                "deductions_idr": 30000,
+                "sale_date": "2026-12-01",
+                "payment_date": "2027-01-10",
+            }
+        )
+        self.assertEqual(batch.net_revenue_idr, 70000)
+        report = single_report(batch, as_of=dt.date(2026, 12, 31))
+        self.assertEqual(report["receivables_idr"], 70000)
+        summary = aggregate_batches([batch], as_of=dt.date(2026, 12, 31))
+        self.assertEqual(summary["receivables_idr"], 70000)
+        paid = single_report(batch, as_of=dt.date(2027, 2, 1))
+        self.assertEqual(paid["cash_collected_idr"], 70000)
+
 
 if __name__ == "__main__":
     unittest.main()
