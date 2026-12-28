@@ -7,6 +7,7 @@ from models.copra_unit_economics import (
     default_scenarios,
     estimated_weight_at_target_moisture,
     run_sensitivity,
+    single_report,
 )
 
 
@@ -251,6 +252,94 @@ class CopraUnitEconomicsTests(unittest.TestCase):
     def test_aggregate_requires_batches(self):
         with self.assertRaises(ValueError):
             aggregate_batches([])
+
+    # --- hardening (found by probing, 2026-12-28) ------------------------------------
+
+    def test_non_finite_numbers_rejected(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(ValueError):
+                BatchInput.from_dict({
+                    "batch_id": "NONFINITE",
+                    "saleable_copra_kg": bad,
+                    "copra_price_idr_per_kg": 1,
+                })
+            with self.assertRaises(ValueError):
+                BatchInput.from_dict({
+                    "batch_id": "NONFINITE",
+                    "saleable_copra_kg": 1,
+                    "copra_price_idr_per_kg": 1,
+                    "costs_idr": {"raw_material": bad},
+                })
+
+    def test_unknown_cost_key_rejected(self):
+        with self.assertRaises(ValueError) as ctx:
+            BatchInput.from_dict({
+                "batch_id": "TYPO",
+                "saleable_copra_kg": 1,
+                "copra_price_idr_per_kg": 1,
+                "costs_idr": {"raw_matrial": 999},
+            })
+        self.assertIn("raw_matrial", str(ctx.exception))
+
+    def test_yield_scenario_changes_yield_in_points(self):
+        batch = BatchInput.from_dict({
+            "batch_id": "YLD-S",
+            "saleable_copra_kg": 100,
+            "copra_price_idr_per_kg": 1000,
+            "kernel_input_kg": 400,
+        })
+        (row,) = run_sensitivity(batch, [{"name": "yield -5pp", "yield_delta_pp": -5}])
+        self.assertAlmostEqual(row["saleable_copra_kg"], 80.0)
+        (fallback,) = run_sensitivity(batch, [{"name": "kg -5%", "saleable_kg_delta_pct": -5}])
+        self.assertAlmostEqual(fallback["saleable_copra_kg"], 95.0)
+
+    def test_yield_scenario_requires_kernel_input(self):
+        with self.assertRaises(ValueError):
+            run_sensitivity(self.make_batch(), [{"name": "yield -5pp", "yield_delta_pp": -5}])
+
+    def test_default_yield_scenarios_use_points_when_kernel_known(self):
+        batch = BatchInput.from_dict({
+            "batch_id": "YLD-D",
+            "saleable_copra_kg": 100,
+            "copra_price_idr_per_kg": 1000,
+            "kernel_input_kg": 400,
+        })
+        rows = {r["scenario"]: r for r in run_sensitivity(batch, default_scenarios(batch))}
+        self.assertAlmostEqual(rows["saleable yield -5pp"]["saleable_copra_kg"], 80.0)
+
+    def test_zero_revenue_aggregation_has_no_collection_days(self):
+        zero = BatchInput.from_dict({
+            "batch_id": "ZERO",
+            "saleable_copra_kg": 1,
+            "copra_price_idr_per_kg": 0,
+            "sale_date": "2026-01-01",
+            "payment_date": "2026-01-05",
+        })
+        self.assertIsNone(aggregate_batches([zero])["weighted_avg_collection_days"])
+
+    def test_duplicate_batch_ids_rejected(self):
+        a = self.make_batch()
+        b = BatchInput.from_dict({
+            "batch_id": "TEST-1",
+            "saleable_copra_kg": 50,
+            "copra_price_idr_per_kg": 1,
+        })
+        with self.assertRaises(ValueError):
+            aggregate_batches([a, b])
+
+    def test_single_report_honours_as_of(self):
+        batch = BatchInput.from_dict({
+            "batch_id": "ASOF",
+            "saleable_copra_kg": 100,
+            "copra_price_idr_per_kg": 1000,
+            "sale_date": "2026-12-01",
+            "payment_date": "2027-01-10",
+        })
+        report = single_report(batch, as_of=dt.date(2026, 12, 31))
+        self.assertEqual(report["cash_collected_idr"], 0)
+        self.assertEqual(report["receivables_idr"], 100000)
+        self.assertEqual(report["as_of"], "2026-12-31")
+        self.assertNotIn("as_of", single_report(batch))
 
 
 if __name__ == "__main__":

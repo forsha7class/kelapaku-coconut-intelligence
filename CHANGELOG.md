@@ -34,6 +34,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Added `examples/sample_monthly_batches.json` (simulation).
 - Test suite expanded from 5 to 21 tests.
 
+### Fixed and hardened (2026-12-28 second review)
+
+- Reject non-finite numbers (`NaN`, `Infinity`) in batch inputs and costs.
+- Reject unknown `costs_idr` keys, so a typo like `raw_matrial` fails loudly
+  instead of quietly becoming zero cost.
+- `saleable yield -Npp` scenarios now remove real yield points when
+  `kernel_input_kg` is known (`yield_delta_pp`), instead of cutting weight by
+  a percentage.
+- Monthly aggregation no longer divides by zero when every dated batch has
+  zero revenue; collection days are reported as unknown.
+- `aggregate_batches` rejects duplicate `batch_id` values.
+- `--as-of` now also works for a single batch (`single_report`).
+- Added `docs/11-design-analysis.md`, a measured design analysis of the
+  landing page (tokens in px/hex plus taste principles).
+- Sources list de-duplicates repeated links; range inputs get a visible focus ring.
+- Test suite expanded from 21 to 29 tests.
+
 ### Added (2026-12-28 landing page)
 
 - `site/` landing page and dashboard built from the research data:

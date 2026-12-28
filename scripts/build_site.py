@@ -331,10 +331,11 @@ def build(force: bool) -> Path:
         "indicators": data["indicators"],
         "destinations_source": (ROOT / "data/raw/copra_export_destinations_2024.csv").exists(),
     }
+    unique_prices = {(p["source"], p["url"], p["basis"]): p for p in reversed(sources["prices"])}
     source_rows = "".join(
-        f'<li><a href="{esc(s["url"])}" rel="noopener">{esc(s["source"])}</a>'
-        f'<span class="muted">{esc(s["basis"])} · {esc(s["date"])}</span></li>'
-        for s in sources["prices"]
+        f'<li><a href="{esc(p["url"])}" rel="noopener">{esc(p["source"])}</a>'
+        f'<span class="muted">{esc(p["basis"])} · terbaru {esc(p["date"])}</span></li>'
+        for p in unique_prices.values()
     ) + "".join(
         f'<li><a href="{esc(i["source_url"])}" rel="noopener">{esc(i["source_name"])}</a>'
         f'<span class="muted">{esc(i["indicator"])}</span></li>'

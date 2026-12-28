@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 from dataclasses import dataclass
 from dataclasses import replace as dataclass_replace
 from pathlib import Path
@@ -65,6 +66,12 @@ class BatchInput:
             costs = payload.get("costs_idr", {})
             if not isinstance(costs, dict):
                 raise ValueError("costs_idr must be an object")
+            unknown = sorted(set(costs) - set(COST_KEYS))
+            if unknown:
+                raise ValueError(
+                    f"unknown costs_idr keys: {', '.join(unknown)} "
+                    f"(allowed: {', '.join(COST_KEYS)})"
+                )
             normalised = {key: float(costs.get(key, 0) or 0) for key in COST_KEYS}
             batch = cls(
                 batch_id=str(payload["batch_id"]),
@@ -85,6 +92,15 @@ class BatchInput:
 
         if not batch.batch_id.strip():
             raise ValueError("batch_id must not be empty")
+        numeric = {
+            "saleable_copra_kg": batch.saleable_copra_kg,
+            "copra_price_idr_per_kg": batch.copra_price_idr_per_kg,
+            "byproduct_revenue_idr": batch.byproduct_revenue_idr,
+            **batch.costs_idr,
+        }
+        non_finite = [name for name, value in numeric.items() if not math.isfinite(value)]
+        if non_finite:
+            raise ValueError(f"values must be finite numbers: {', '.join(non_finite)}")
         if batch.saleable_copra_kg <= 0:
             raise ValueError("saleable_copra_kg must be greater than zero")
         if batch.copra_price_idr_per_kg < 0 or batch.byproduct_revenue_idr < 0:
@@ -258,6 +274,16 @@ def estimated_weight_at_target_moisture(
     return dry_solids_kg / (1 - target_moisture_pct / 100)
 
 
+def single_report(batch: BatchInput, as_of: dt.date | None = None) -> dict[str, Any]:
+    report = batch.report()
+    if as_of is not None:
+        paid = batch.payment_date is not None and batch.payment_date <= as_of
+        report["as_of"] = as_of.isoformat()
+        report["cash_collected_idr"] = round(batch.total_revenue_idr, 2) if paid else 0.0
+        report["receivables_idr"] = round(0.0 if paid else batch.total_revenue_idr, 2)
+    return report
+
+
 # --- sensitivity analysis -----------------------------------------------------------
 
 
@@ -272,7 +298,15 @@ def _apply_scenario(batch: BatchInput, scenario: dict[str, Any]) -> BatchInput:
             result += float(scenario[absolute_key])
         return result
 
-    saleable = scale(batch.saleable_copra_kg, "saleable_kg_delta_pct")
+    if "yield_delta_pp" in scenario:
+        if batch.kernel_input_kg is None:
+            raise ValueError("yield_delta_pp needs a batch with kernel_input_kg")
+        new_yield = batch.saleable_copra_kg / batch.kernel_input_kg * 100 + float(
+            scenario["yield_delta_pp"]
+        )
+        saleable = batch.kernel_input_kg * new_yield / 100
+    else:
+        saleable = scale(batch.saleable_copra_kg, "saleable_kg_delta_pct")
     if saleable <= 0:
         raise ValueError(f"scenario {scenario.get('name')!r} produces non-positive saleable weight")
     changes["saleable_copra_kg"] = saleable
@@ -329,6 +363,7 @@ def run_sensitivity(batch: BatchInput, scenarios: list[dict[str, Any]]) -> list[
         rows.append(
             {
                 "scenario": str(scenario["name"]),
+                "saleable_copra_kg": round(changed.saleable_copra_kg, 3),
                 "operating_result_idr": round(changed.operating_result_idr, 2),
                 "delta_vs_base_idr": round(changed.operating_result_idr - base, 2),
                 "contribution_idr": round(changed.contribution_idr, 2),
@@ -349,7 +384,12 @@ def default_scenarios(batch: BatchInput) -> list[dict[str, Any]]:
     for pct in (5, 10, 15):
         scenarios.append({"name": f"copra price -{pct}%", "copra_price_delta_pct": -pct})
     for points in (2, 5, 10):
-        scenarios.append({"name": f"saleable yield -{points}pp", "saleable_kg_delta_pct": -points})
+        if batch.kernel_input_kg is not None:
+            scenarios.append({"name": f"saleable yield -{points}pp", "yield_delta_pp": -points})
+        else:
+            scenarios.append(
+                {"name": f"saleable yield -{points}pp", "saleable_kg_delta_pct": -points}
+            )
     for pct in (10, 20):
         scenarios.append({"name": f"drying +{pct}%", "drying_energy_delta_pct": pct})
     quality_penalty = 500 * batch.saleable_copra_kg
@@ -368,6 +408,10 @@ def default_scenarios(batch: BatchInput) -> list[dict[str, Any]]:
 def aggregate_batches(batches: list[BatchInput], as_of: dt.date | None = None) -> dict[str, Any]:
     if not batches:
         raise ValueError("aggregate_batches requires at least one batch")
+    ids = [b.batch_id for b in batches]
+    duplicates = sorted({bid for bid in ids if ids.count(bid) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate batch_id values: {', '.join(duplicates)}")
 
     total_kg = sum(b.saleable_copra_kg for b in batches)
     total_revenue = sum(b.total_revenue_idr for b in batches)
@@ -376,9 +420,10 @@ def aggregate_batches(batches: list[BatchInput], as_of: dt.date | None = None) -
 
     dispatched = [b for b in batches if b.dispatched_copra_kg is not None]
     with_dates = [b for b in batches if b.cash_collection_days is not None]
-    if with_dates:
-        weighted_days = sum(b.cash_collection_days * b.total_revenue_idr for b in with_dates) / sum(
-            b.total_revenue_idr for b in with_dates
+    dated_revenue = sum(b.total_revenue_idr for b in with_dates)
+    if with_dates and dated_revenue > 0:
+        weighted_days = (
+            sum(b.cash_collection_days * b.total_revenue_idr for b in with_dates) / dated_revenue
         )
     else:
         weighted_days = None
@@ -399,7 +444,9 @@ def aggregate_batches(batches: list[BatchInput], as_of: dt.date | None = None) -
             (total_cost - sum(b.byproduct_revenue_idr for b in batches)) / total_kg, 2
         ),
         "weighted_avg_collection_days": None if weighted_days is None else round(weighted_days, 7),
-        "acceptance_rate_pct": None if not dispatched else round(
+        "acceptance_rate_pct": None
+        if not dispatched
+        else round(
             sum(b.saleable_copra_kg for b in dispatched)
             / sum(b.dispatched_copra_kg for b in dispatched)
             * 100,
@@ -459,7 +506,7 @@ def main() -> int:
         parser.error(str(exc))
 
     if len(batches) == 1:
-        output: dict[str, Any] = batches[0].report()
+        output: dict[str, Any] = single_report(batches[0], as_of=args.as_of)
         if args.sensitivity:
             output["sensitivity"] = run_sensitivity(batches[0], default_scenarios(batches[0]))
         print(json.dumps(output, indent=2, ensure_ascii=False))
