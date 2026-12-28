@@ -29,7 +29,10 @@ Implemented features:
 - moisture-normalised weight at a target moisture;
 - cash collection days (sale date to payment date);
 - sensitivity analysis for the cases listed below;
-- monthly aggregation with weighted margin, price, cost/kg, break-even, average collection days, and an `as_of` cash/receivables split.
+- monthly aggregation with weighted margin, price, cost/kg, break-even, average collection days, an `as_of` cash/receivables split, and per-batch rows;
+- buyer deductions and the net received after them (`deductions_idr`, `net_received_idr`);
+- a dry-basis restatement (`dry_basis(price_basis="unit_price"|"target_moisture")`) and a full moisture check with `estimated_weight_at_target_moisture`;
+- cost driver shares (`cost_drivers()`) and cost per kg by key (`cost_per_kg_breakdown()`).
 
 ## CLI
 

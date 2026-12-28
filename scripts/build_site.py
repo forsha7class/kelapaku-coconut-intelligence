@@ -172,7 +172,7 @@ def batch_card(batch: BatchInput) -> str:
         (
             "Hasil operasi",
             f'<strong data-op aria-live="polite">'
-            f'IDR {fmt_num(batch.operating_result_idr)}</strong>',
+            f"IDR {fmt_num(batch.operating_result_idr)}</strong>",
         ),
         (
             "Break-even",
@@ -287,20 +287,53 @@ def research_index() -> str:
 # --- page ---------------------------------------------------------------------------
 
 
-def build(force: bool) -> Path:
-    data = collect()
-    if not force and (SITE / "index.html").exists():
-        existing = (SITE / "index.html").read_text(encoding="utf-8")
-        marker = existing.split("<!-- BUILT:", 1)[-1].split(" -->", 1)[0]
-        if marker == BUILT_DATE:
-            print("index.html already built today; use --force to rebuild.")
-            return SITE / "index.html"
+def _already_built_today() -> bool:
+    index = SITE / "index.html"
+    if not index.exists():
+        return False
+    existing = index.read_text(encoding="utf-8")
+    marker = existing.split("<!-- BUILT:", 1)[-1].split(" -->", 1)[0]
+    return marker == BUILT_DATE
 
+
+def _stats_html(data: dict[str, Any]) -> str:
     latest = data["prices"][-1]
+    dest = data["destinations"]
+    stats = [
+        ("ICC acuan domestik", f"US${fmt_num(latest['value'])}", "per ton · 19 Des 2026"),
+        ("Ekspor copra 2024", "29.740 t", "HS 120300 · WITS"),
+        (
+            "Tujuan terbesar",
+            f"{dest[0]['partner']} {dest[0]['share']:.1f}%",
+            "dari volume ekspor copra",
+        ),
+        ("Sektor kelapa 2025", "US$2,50 miliar", "agregat sektor · Kementan"),
+    ]
+    return "".join(
+        f'<article class="stat"><span class="stat-label">{esc(label)}</span>'
+        f'<span class="stat-value">{esc(value)}</span>'
+        f'<span class="stat-note">{esc(note)}</span></article>'
+        for label, value, note in stats
+    )
+
+
+def _sources_html(data: dict[str, Any]) -> str:
+    unique_prices = {(p["source"], p["url"], p["basis"]): p for p in reversed(data["prices"])}
+    return "".join(
+        f'<li><a href="{esc(p["url"])}" rel="noopener">{esc(p["source"])}</a>'
+        f'<span class="muted">{esc(p["basis"])} · terbaru {esc(p["date"])}</span></li>'
+        for p in unique_prices.values()
+    ) + "".join(
+        f'<li><a href="{esc(i["source_url"])}" rel="noopener">{esc(i["source_name"])}</a>'
+        f'<span class="muted">{esc(i["indicator"])}</span></li>'
+        for i in data["indicators"]
+    )
+
+
+def _client_payload(data: dict[str, Any]) -> dict[str, Any]:
     batch = data["batch"]
     monthly = data["monthly"]
-    dest = data["destinations"]
-    payload = {
+    return {
         "batch": {
             "saleable_copra_kg": batch.saleable_copra_kg,
             "copra_price_idr_per_kg": batch.copra_price_idr_per_kg,
@@ -312,51 +345,23 @@ def build(force: bool) -> Path:
             "weighted_margin_pct": monthly["weighted_margin_pct"],
             "receivables_idr": monthly["receivables_idr"],
         },
-        "destinations": [{"partner": d["partner"], "share": d["share"]} for d in dest],
+        "destinations": [
+            {"partner": d["partner"], "share": d["share"]} for d in data["destinations"]
+        ],
     }
 
-    stats = [
-        ("ICC acuan domestik", f"US${fmt_num(latest['value'])}", "per ton · 19 Des 2026"),
-        ("Ekspor copra 2024", "29.740 t", "HS 120300 · WITS"),
-        (
-            "Tujuan terbesar",
-            f"{dest[0]['partner']} {dest[0]['share']:.1f}%",
-            "dari volume ekspor copra",
-        ),
-        ("Sektor kelapa 2025", "US$2,50 miliar", "agregat sektor · Kementan"),
-    ]
-    stat_html = "".join(
-        f'<article class="stat"><span class="stat-label">{esc(label)}</span>'
-        f'<span class="stat-value">{esc(value)}</span>'
-        f'<span class="stat-note">{esc(note)}</span></article>'
-        for label, value, note in stats
-    )
 
-    sources = {
-        "prices": data["prices"],
-        "indicators": data["indicators"],
-        "destinations_source": (ROOT / "data/raw/copra_export_destinations_2024.csv").exists(),
-    }
-    unique_prices = {(p["source"], p["url"], p["basis"]): p for p in reversed(sources["prices"])}
-    source_rows = "".join(
-        f'<li><a href="{esc(p["url"])}" rel="noopener">{esc(p["source"])}</a>'
-        f'<span class="muted">{esc(p["basis"])} · terbaru {esc(p["date"])}</span></li>'
-        for p in unique_prices.values()
-    ) + "".join(
-        f'<li><a href="{esc(i["source_url"])}" rel="noopener">{esc(i["source_name"])}</a>'
-        f'<span class="muted">{esc(i["indicator"])}</span></li>'
-        for i in data["indicators"]
-    )
-
-    template = (SITE / "template.html").read_text(encoding="utf-8")
-    replacements = {
+def _replacements(data: dict[str, Any]) -> dict[str, str]:
+    latest = data["prices"][-1]
+    monthly = data["monthly"]
+    return {
         "BUILT_DATE": BUILT_DATE,
-        "STATS": stat_html,
+        "STATS": _stats_html(data),
         "PRICE_CHART": price_chart(data["prices"]),
         "LATEST_PRICE": fmt_num(latest["value"]),
         "LATEST_DATE": latest["label"],
-        "SHARE_BARS": share_bars(dest),
-        "BATCH_CARD": batch_card(batch),
+        "SHARE_BARS": share_bars(data["destinations"]),
+        "BATCH_CARD": batch_card(data["batch"]),
         "SENSITIVITY": sensitivity_table(data["sensitivity"]),
         "MONTHLY_TABLE": monthly_table(data["monthly_batches"]),
         "MONTHLY_RESULT": fmt_num(monthly["operating_result_idr"]),
@@ -365,20 +370,31 @@ def build(force: bool) -> Path:
         "TAXONOMY": taxonomy_list(data["taxonomy"]),
         "INDICATORS": indicator_rows(data["indicators"]),
         "RESEARCH_INDEX": research_index(),
-        "SOURCES": source_rows,
-        "DATA_JSON": json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        "SOURCES": _sources_html(data),
+        "DATA_JSON": json.dumps(_client_payload(data), ensure_ascii=False, separators=(",", ":")),
     }
-    page = template
-    for key, value in replacements.items():
+
+
+def render(data: dict[str, Any]) -> str:
+    """Fill the template with the research data. Raises if a token is left over."""
+    page = (SITE / "template.html").read_text(encoding="utf-8")
+    for key, value in _replacements(data).items():
         page = page.replace("{{" + key + "}}", value)
-
-    leftover = [token for token in page.split("{{")][1:]
+    leftover = page.split("{{")[1:]
     if leftover:
-        raise SystemExit(f"Unreplaced template token: {leftover[0].split('}}')[0]!r}")
+        raise ValueError(f"Unreplaced template token: {leftover[0].split('}}')[0]!r}")
+    return page
 
-    (SITE / "index.html").write_text(page, encoding="utf-8")
-    print(f"Wrote {SITE / 'index.html'} ({len(page)} bytes)")
-    return SITE / "index.html"
+
+def build(force: bool) -> Path:
+    index = SITE / "index.html"
+    if not force and _already_built_today():
+        print("index.html already built today; use --force to rebuild.")
+        return index
+    page = render(collect())
+    index.write_text(page, encoding="utf-8")
+    print(f"Wrote {index} ({len(page)} bytes)")
+    return index
 
 
 if __name__ == "__main__":

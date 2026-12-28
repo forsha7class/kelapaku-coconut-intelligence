@@ -34,6 +34,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Added `examples/sample_monthly_batches.json` (simulation).
 - Test suite expanded from 5 to 21 tests.
 
+### Engine extensions (2026-12-28)
+
+- Model: buyer `deductions_idr` with `net_received_idr` in the report.
+- Model: `dry_basis(price_basis=...)` restates a batch at the target moisture,
+  either keeping copra revenue constant or keeping the quoted price.
+- Model: `cost_drivers()` (share of fully loaded cost) and
+  `cost_per_kg_breakdown()`.
+- Model: monthly aggregation includes a `batches` list with each batch's
+  result, margin and collection days.
+- Site generator: `build()` split into `_stats_html`, `_sources_html`,
+  `_client_payload`, `_replacements` and a testable `render()`; the rebuilt page
+  is byte-identical to the previous output.
+- Test suite expanded from 36 to 44 tests.
+
 ### Accessibility and data checks (2026-12-28)
 
 - All text now clears 4.5:1 contrast (muted ink `#665e51`, simulation label

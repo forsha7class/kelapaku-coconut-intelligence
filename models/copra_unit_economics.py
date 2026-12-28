@@ -59,6 +59,7 @@ class BatchInput:
     target_moisture_pct: float | None = None
     sale_date: dt.date | None = None
     payment_date: dt.date | None = None
+    deductions_idr: float = 0.0
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> BatchInput:
@@ -86,6 +87,7 @@ class BatchInput:
                 target_moisture_pct=_optional_float(payload, "target_moisture_pct"),
                 sale_date=_optional_date(payload, "sale_date"),
                 payment_date=_optional_date(payload, "payment_date"),
+                deductions_idr=float(payload.get("deductions_idr", 0) or 0),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"Invalid batch input: {exc}") from exc
@@ -105,6 +107,8 @@ class BatchInput:
             raise ValueError("saleable_copra_kg must be greater than zero")
         if batch.copra_price_idr_per_kg < 0 or batch.byproduct_revenue_idr < 0:
             raise ValueError("prices and revenue cannot be negative")
+        if not math.isfinite(batch.deductions_idr) or batch.deductions_idr < 0:
+            raise ValueError("deductions_idr must be a finite, non-negative number")
         if any(value < 0 for value in batch.costs_idr.values()):
             raise ValueError("cost values cannot be negative")
         if batch.dispatched_copra_kg is not None:
@@ -179,6 +183,50 @@ class BatchInput:
         return self.operating_result_idr / self.total_revenue_idr * 100
 
     @property
+    def net_received_idr(self) -> float:
+        """Operating result after buyer deductions (claims, penalties, freight)."""
+        return self.operating_result_idr - self.deductions_idr
+
+    def dry_basis(self, price_basis: str = "unit_price") -> BatchInput:
+        """Restate the batch at the target moisture.
+
+        Weight shrinks to the moisture-normalised kg. With price_basis="unit_price"
+        the price per kg rises so the copra revenue is unchanged; with
+        price_basis="target_moisture" the quoted price per kg is kept, which is what
+        a buyer pays when they price the accepted dry weight.
+        """
+        normalised = self.moisture_normalised_kg
+        if normalised is None or self.target_moisture_pct is None:
+            raise ValueError("dry_basis needs moisture_pct and target_moisture_pct")
+        if price_basis == "unit_price":
+            price = self.copra_revenue_idr / normalised
+        elif price_basis == "target_moisture":
+            price = self.copra_price_idr_per_kg
+        else:
+            raise ValueError('price_basis must be "unit_price" or "target_moisture"')
+        return self.replace(
+            saleable_copra_kg=normalised,
+            copra_price_idr_per_kg=price,
+            moisture_pct=self.target_moisture_pct,
+        )
+
+    def cost_drivers(self) -> list[dict[str, object]]:
+        """Every cost key with its value and share of the fully loaded cost."""
+        total = self.fully_loaded_cost_idr
+        rows = [
+            {
+                "key": key,
+                "cost_idr": value,
+                "share_pct": (value / total * 100) if total > 0 else 0.0,
+            }
+            for key, value in self.costs_idr.items()
+        ]
+        return sorted(rows, key=lambda row: -row["cost_idr"])
+
+    def cost_per_kg_breakdown(self) -> dict[str, float]:
+        return {key: value / self.saleable_copra_kg for key, value in self.costs_idr.items()}
+
+    @property
     def acceptance_rate_pct(self) -> float | None:
         if self.dispatched_copra_kg is None:
             return None
@@ -222,6 +270,8 @@ class BatchInput:
             "fully_loaded_cost_idr": round(self.fully_loaded_cost_idr, 2),
             "contribution_idr": round(self.contribution_idr, 2),
             "operating_result_idr": round(self.operating_result_idr, 2),
+            "deductions_idr": round(self.deductions_idr, 2),
+            "net_received_idr": round(self.net_received_idr, 2),
             "cost_per_saleable_kg_idr": round(self.cost_per_saleable_kg_idr, 2),
             "break_even_copra_price_idr_per_kg": round(self.break_even_copra_price_idr_per_kg, 2),
             "operating_margin_pct": (
@@ -444,6 +494,18 @@ def aggregate_batches(batches: list[BatchInput], as_of: dt.date | None = None) -
             (total_cost - sum(b.byproduct_revenue_idr for b in batches)) / total_kg, 2
         ),
         "weighted_avg_collection_days": None if weighted_days is None else round(weighted_days, 7),
+        "batches": [
+            {
+                "batch_id": b.batch_id,
+                "saleable_copra_kg": round(b.saleable_copra_kg, 3),
+                "operating_result_idr": round(b.operating_result_idr, 2),
+                "margin_pct": (
+                    None if b.operating_margin_pct is None else round(b.operating_margin_pct, 2)
+                ),
+                "cash_collection_days": b.cash_collection_days,
+            }
+            for b in batches
+        ],
         "acceptance_rate_pct": None
         if not dispatched
         else round(
