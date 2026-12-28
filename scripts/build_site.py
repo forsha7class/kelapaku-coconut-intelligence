@@ -8,7 +8,6 @@ import datetime as dt
 import html
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -125,7 +124,8 @@ def price_chart(points: list[dict[str, Any]]) -> str:
     for i, point in enumerate(points):
         is_last = i == len(points) - 1
         cls = " last" if is_last else ""
-        cx, cy = f"{x(i):.1f}", f"{y(point["value"]):.1f}"
+        value = point["value"]
+        cx, cy = f"{x(i):.1f}", f"{y(value):.1f}"
         parts.append(f'<circle class="dot{cls}" cx="{cx}" cy="{cy}" r="{4 if is_last else 3}"/>')
         parts.append(
             f'<text class="val{cls}" x="{cx}" y="{y(point["value"]) - 12:.1f}"'
