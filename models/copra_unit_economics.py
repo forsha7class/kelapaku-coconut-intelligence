@@ -11,7 +11,6 @@ from dataclasses import replace as dataclass_replace
 from pathlib import Path
 from typing import Any
 
-
 COST_KEYS = (
     "raw_material",
     "labour",
