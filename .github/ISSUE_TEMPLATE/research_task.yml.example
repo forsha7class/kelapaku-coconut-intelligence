@@ -1,0 +1,24 @@
+# These are Markdown snippets, not the real files.
+# Copy a template, fill it in, and save it as .github/ISSUE_TEMPLATE/research_task.yml
+
+name: Research task
+description: Propose a new research question or data source.
+labels: [research]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question
+      description: What do you want to find out?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Candidate sources
+      description: Primary sources first (BPS, Kementerian Pertanian, UN Comtrade/WITS, FAOSTAT, ICC...).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Supply chain, Quality/process, Unit economics, Downstream products, Risk]

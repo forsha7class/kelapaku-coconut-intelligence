@@ -1,9 +1,30 @@
+# Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
 .venv/
 venv/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Secrets and local config
 .env
-.DS_Store
+.env.*
+*.pem
+*.key
+
+# Private / non-public data
+private/
+data/actual/
 *.xlsx
 *.db
-private/
+*.sqlite
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

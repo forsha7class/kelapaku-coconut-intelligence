@@ -1,5 +1,9 @@
 # Kelapaku Coconut Intelligence
 
+[![tests](https://github.com/forsha7class/kelapaku-coconut-intelligence/actions/workflows/tests.yml/badge.svg)](https://github.com/forsha7class/kelapaku-coconut-intelligence/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+
 > Research, market intelligence, commodity economics, and downstream value-chain analysis for Indonesia's coconut sector, with a primary focus on **copra**.
 
 **Research baseline:** 28 December 2026  
@@ -45,7 +49,21 @@ The purpose is to understand the coconut sector as an interconnected commodity s
 ```text
 .
 ├── README.md
-├── AGENTS.md
+├── AGENTS.md                # instructions for AI/coding agents
+├── PROJECT_SPEC.md          # product vision, MVP, acceptance criteria
+├── OPENCODE_PROMPT.md       # task brief for the OpenCode agent
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── CHANGELOG.md
+├── LICENSE                  # MIT
+├── LICENSE-NOTICE.md        # third-party data notes
+├── Makefile                 # make test / lint / run
+├── pyproject.toml           # project metadata + ruff config
+├── .github/
+│   ├── workflows/tests.yml  # CI: unit tests + lint
+│   ├── ISSUE_TEMPLATE/
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── docs/
 │   ├── 01-research-charter.md
 │   ├── 02-value-chain-map.md
@@ -92,8 +110,9 @@ Every important number must carry:
 Requires Python 3.10+; no third-party packages are required.
 
 ```bash
-python -m unittest discover -s tests -v
-python models/copra_unit_economics.py --input examples/sample_batch.json
+make test   # python -m unittest discover -s tests -v
+make run    # python models/copra_unit_economics.py --input examples/sample_batch.json
+make lint   # ruff check .  (pip install ruff)
 ```
 
 Copy `data/templates/copra_batch_log.csv` for each production or trading batch. Replace the simulated example with actual measured data before using model outputs for a business decision.
@@ -112,3 +131,14 @@ See [docs/03-market-intelligence.md](docs/03-market-intelligence.md), [docs/05-c
 **Measure first. Protect cash. Improve yield and quality. Add downstream complexity only when a buyer and the economics are proven.**
 
 This repository is a research and decision-support tool, not financial, legal, export, or food-safety advice.
+
+## Contributing
+
+Contributions are welcome under the evidence rules above. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards.
+Security issues: see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Kelapaku. Third-party data notes: [LICENSE-NOTICE.md](LICENSE-NOTICE.md).
